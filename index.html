@@ -265,7 +265,8 @@
         if (on && !panel.getAttribute("src")) {
           loading.classList.add("on");
           panel.addEventListener("load", () => loading.classList.remove("on"), { once: true });
-          panel.src = panel.dataset.src;
+          // Unique query so browsers always fetch the latest report, never an old cached copy.
+          panel.src = panel.dataset.src + "?v=" + Date.now();
         }
       }
       fileLink.href = TABS[name].file;
