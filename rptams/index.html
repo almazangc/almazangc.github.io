@@ -857,7 +857,8 @@ function applyTheme(t){
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice);store.set(KEYS.theme,b.dataset.themeChoice)}));
 applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 // Shown inside the reports tabs: the top bar's theme button controls this page.
-if(window.self!==window.top){const f=document.querySelector('[data-theme-choice]').closest('.field');if(f)f.hidden=true}
+// The tab already names the report, so its eyebrow label is dropped there too.
+if(window.self!==window.top){const f=document.querySelector('[data-theme-choice]').closest('.field');if(f)f.hidden=true;const e=document.querySelector('.eyebrow');if(e)e.hidden=true}
 addEventListener('storage',e=>{if(e.key===KEYS.theme)applyTheme(e.newValue==='dark'?'dark':'light')});
 
 const asOfInput=$('#asOfDate');

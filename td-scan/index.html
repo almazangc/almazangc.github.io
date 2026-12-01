@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark"/>
 <title>Tax Declaration Digitization · Ilocos Sur</title>
 <script>
-(function(){var t;try{t=localStorage.getItem('reports.theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light';addEventListener('storage',function(e){if(e.key==='reports.theme')document.documentElement.dataset.theme=e.newValue==='dark'?'dark':'light'});})();
+(function(){var t;try{t=localStorage.getItem('reports.theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light';if(window.self!==window.top)document.documentElement.classList.add('embedded');addEventListener('storage',function(e){if(e.key==='reports.theme')document.documentElement.dataset.theme=e.newValue==='dark'?'dark':'light'});})();
 </script>
 <script src="../shared/firebase-config.js"></script>
 <script src="../shared/sync.js" data-doc="td-scan" data-prefixes="pao-digitization-v1:td-scan:"></script>
@@ -214,6 +214,10 @@
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+  /* ---------- Inside the reports tabs: the top bar already names the office ---------- */
+  .embedded .hero .eyebrow,.embedded .footer-note > span:first-child{display:none}
+  .embedded h1{margin-top:0}
+
   /* ---------- Dark theme (set from the reports top bar) ---------- */
   @media screen{
   html[data-theme=dark]{
@@ -334,7 +338,6 @@
   <section class="panel chart-panel" aria-labelledby="chart-title">
     <div class="chart-head">
       <h2 id="chart-title">Status Overview</h2>
-      <span id="chart-total"></span>
     </div>
     <div class="chart-body">
       <div class="pie-wrap">
@@ -355,7 +358,7 @@
     <div class="panel-head">
       <div>
         <h2 id="list-title">Municipalities</h2>
-        <p>Click a status to change it, or click a remark to edit it. Changes are saved in this browser.</p>
+        <p>Click a status to change it, or click a remark to edit it.</p>
       </div>
       <div class="toolbar">
         <label class="search">
@@ -372,7 +375,7 @@
     </div>
     <div class="footer-note">
       <span>Provincial Assessor's Office • Ilocos Sur</span>
-      <span class="key" id="edited-key" hidden>Edited in this browser</span>
+      <span class="key" id="edited-key" hidden>Edited</span>
       <button class="btn btn-quiet" id="btn-reset" type="button" hidden></button>
     </div>
   </section>
@@ -519,7 +522,7 @@
   function markEdited(rec){
     const edited = isEdited(rec);
     rec.tr.classList.toggle('edited', edited);
-    if (edited) rec.tdName.title = 'Edited in this browser'; else rec.tdName.removeAttribute('title');
+    if (edited) rec.tdName.title = 'Edited'; else rec.tdName.removeAttribute('title');
   }
 
   let savedToastTimer;
@@ -673,7 +676,6 @@
       const em = document.createElement('em'); em.textContent = 'No municipalities';
       names.replaceChildren(em);
     }
-    $('#chart-total').textContent = total + ' municipalities';
   }
 
   function renderFocus(){
@@ -711,7 +713,7 @@
     const el = $('#last-edited');
     if (any && meta && meta.updated) {
       const d = new Date(meta.updated);
-      el.textContent = 'Last edited in this browser: ' + d.toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'});
+      el.textContent = 'Last edited: ' + d.toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'});
     } else {
       el.textContent = 'Showing baseline data.';
     }
