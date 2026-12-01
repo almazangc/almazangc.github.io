@@ -6,7 +6,7 @@
 <script src="../shared/firebase-config.js"></script>
 <script src="../shared/sync.js" data-doc="rptams" data-prefixes="rptams.analystDashboard.data.v1|rptams.analystDashboard.asOf"></script>
 <script>
-(function(){var t;try{t=localStorage.getItem('rptams.analystDashboard.theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light';})();
+(function(){var t;try{t=localStorage.getItem('reports.theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light';})();
 </script>
 <style>
 :root{
@@ -754,7 +754,7 @@ const STATUSES=['Normal','Watch','Issue','Critical'];
 const NOTE_MAX=500;
 const cleanNote=s=>String(s??'').replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').trim().slice(0,NOTE_MAX);
 const GROUPS={status:['active','td','rejected','approved'],routing:['new_property','assessment']};
-const KEYS={theme:'rptams.analystDashboard.theme',data:'rptams.analystDashboard.data.v1',asOf:'rptams.analystDashboard.asOf'};
+const KEYS={theme:'reports.theme',data:'rptams.analystDashboard.data.v1',asOf:'rptams.analystDashboard.asOf'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-US');
@@ -856,6 +856,9 @@ function applyTheme(t){
 }
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice);store.set(KEYS.theme,b.dataset.themeChoice)}));
 applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+// Shown inside the reports tabs: the top bar's theme button controls this page.
+if(window.self!==window.top){const f=document.querySelector('[data-theme-choice]').closest('.field');if(f)f.hidden=true}
+addEventListener('storage',e=>{if(e.key===KEYS.theme)applyTheme(e.newValue==='dark'?'dark':'light')});
 
 const asOfInput=$('#asOfDate');
 function renderAsOf(){
