@@ -1,0 +1,26 @@
+rules_version = '2';
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+// Anyone can read the reports. Only the shared editor account (whose password
+// is the edit passcode) can save. History entries can be added, never changed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isEditor() {
+      return request.auth != null
+        && request.auth.token.email == 'editor@almazangc.github.io';
+    }
+    function validSave() {
+      return request.resource.data.json is string
+        && request.resource.data.json.size() < 500000;
+    }
+
+    match /reports/{reportId} {
+      allow read: if reportId in ['rptams', 'td-scan'];
+      allow write: if reportId in ['rptams', 'td-scan'] && isEditor() && validSave();
+
+      match /history/{entryId} {
+        allow read: if isEditor();
+        allow create: if isEditor() && validSave();
+      }
+    }
+  }
+}

@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RPTAMS · Transaction Overview</title>
+<script src="../shared/firebase-config.js"></script>
+<script src="../shared/sync.js" data-doc="rptams" data-prefixes="rptams.analystDashboard.data.v1|rptams.analystDashboard.asOf"></script>
+<script>
+(function(){var t;try{t=localStorage.getItem('rptams.analystDashboard.theme')}catch(e){}document.documentElement.dataset.theme=t==='dark'?'dark':'light';})();
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f2f4f7; --surface:#fff; --surface-2:#f7f9fb; --seg-on:#fff;
+  --border:#dce2e9; --border-2:#e9edf2;
+  --text:#1d2433; --muted:#667085; --faint:#98a2b3;
+  --primary:#1976d2; --primary-hover:#1565c0; --primary-ink:#fff; --eyebrow:#1976d2;
+  --input-bg:#fff; --track:#edf0f4; --hover:#f5f8fc;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05);
+  --c-active:#1976d2; --c-td:#7fb0ee; --c-rejected:#e05252; --c-approved:#2eaa52; --c-new_property:#7b61c9; --c-assessment:#f0a43c; --c-annotations:#667085;
+  --ink-active:#1565c0; --ink-td:#3f7fd0; --ink-rejected:#c62828; --ink-approved:#2e7d32; --ink-routing:#b45309; --ink-issues:#b42318; --ink-overall:#344054;
+  --s-normal-bg:#edf7ef; --s-normal:#216e39;
+  --s-watch-bg:#fff7e6; --s-watch:#9a6700;
+  --s-issue-bg:#fff1e6; --s-issue:#c2410c;
+  --s-critical-bg:#fdecec; --s-critical:#8f1111; --s-critical-line:#efb0b0;
+  --r-watch:#fffcf2; --r-issue:#fff7f0; --r-critical:#fff1f1;
+  --warn-bg:#fff8e8; --warn-line:#f0cf8a; --warn-text:#7a4a00;
+  --ok-bg:#eef8f0; --ok-line:#b9dfc0; --ok-text:#216e39;
+  --edited-bg:#eef5fd; --edited-line:#c7dcf5; --edited-text:#1c4f8a;
+  --tip-bg:#1d2433; --tip-text:#fff;
+}
+@media screen{
+  html[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#0c1118; --surface:#151c25; --surface-2:#1a222d; --seg-on:#2a3646;
+    --border:#334050; --border-2:#2b3643;
+    --text:#f3f6fb; --muted:#a8b2c0; --faint:#7f8b99;
+    --primary:#2579d8; --primary-hover:#3489ea; --eyebrow:#43c461;
+    --input-bg:#111821; --track:#26303d; --hover:#1c2632;
+    --shadow:0 4px 14px rgba(0,0,0,.18);
+    --c-active:#4f9dff; --c-td:#9cc7ff; --c-rejected:#ff6b5e; --c-approved:#46c96b; --c-new_property:#a48bff; --c-assessment:#ffad4d; --c-annotations:#a8b2c0;
+    --ink-active:#55a5ff; --ink-td:#8fbcff; --ink-rejected:#ff6b5e; --ink-approved:#46c96b; --ink-routing:#ffad4d; --ink-issues:#ff8a8a; --ink-overall:#dbe2eb;
+    --s-normal-bg:#16301f; --s-normal:#8bd49b;
+    --s-watch-bg:#33270d; --s-watch:#f2c866;
+    --s-issue-bg:#3a2210; --s-issue:#ffa766;
+    --s-critical-bg:#3e1111; --s-critical:#ff8a8a; --s-critical-line:#7a2525;
+    --r-watch:#211d12; --r-issue:#251a11; --r-critical:#2b1313;
+    --warn-bg:#271d0f; --warn-line:#6d4f16; --warn-text:#f3d59a;
+    --ok-bg:#102217; --ok-line:#245b36; --ok-text:#9bd4aa;
+    --edited-bg:#14253a; --edited-line:#2a4a70; --edited-text:#a9cdf7;
+    --tip-bg:#05090e; --tip-text:#fff;
+  }
+  html[data-theme=dark] .eyebrow{font-size:16px;letter-spacing:.10em}
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{margin:0;padding:22px 18px 32px;color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1280px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Header ---------- */
+.report-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:2px 2px 18px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);margin-bottom:4px}
+h1{margin:0;font-size:clamp(26px,3.2vw,34px);line-height:1.08;letter-spacing:-.02em}
+.lede{margin:8px 0 0;color:var(--muted);font-size:14px}
+.lede strong{color:var(--text);font-weight:600}
+.header-tools{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- Controls ---------- */
+.input,.select{height:36px;padding:0 11px;border:1px solid var(--border);border-radius:9px;background:var(--input-bg);color:var(--text);font-size:13px}
+.input:focus,.select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.btn svg{width:15px;height:15px;flex:none}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn-primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover);color:var(--primary-ink)}
+.btn-danger{color:var(--ink-issues)}
+.btn-danger:hover:not(:disabled){border-color:var(--ink-issues);color:var(--ink-issues)}
+.btn-danger.armed{background:var(--s-issue-bg);border-color:var(--ink-issues)}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+
+.seg-toggle{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.seg-toggle button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+.seg-toggle button:hover{color:var(--text)}
+.seg-toggle button[aria-pressed=true]{background:var(--seg-on);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.10),0 0 0 1px var(--border)}
+.seg-toggle svg{width:14px;height:14px}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chip:hover{color:var(--text);border-color:var(--faint)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--dot);flex:none}
+.chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip[aria-pressed=true] i{box-shadow:0 0 0 1.5px #fff}
+
+/* ---------- Sections ---------- */
+.section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px 20px;margin:14px 0;box-shadow:var(--shadow)}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.section-title{margin:0;font-size:19px;letter-spacing:-.01em}
+.section-sub{margin-top:3px;font-size:12.5px;color:var(--muted)}
+.subhead{margin:22px 0 10px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- KPIs ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{position:relative;overflow:hidden;padding:15px 16px 14px;border:1px solid var(--border-2);border-radius:11px;background:var(--surface-2)}
+.kpi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--accent)}
+.kpi-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.kpi-value{margin-top:4px;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:var(--text)}
+.kpi-note{margin-top:5px;font-size:12px;color:var(--muted)}
+
+/* ---------- Findings & rankings ---------- */
+.insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.insight{padding:14px 16px;border:1px solid var(--border-2);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface-2)}
+.insight .kicker{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.insight b{display:block;margin:5px 0 2px;font-size:20px;line-height:1.2}
+.insight .detail{font-size:13px;color:var(--muted)}
+.insight .detail strong{color:var(--accent);font-weight:700}
+.rank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.rank-card{padding:14px 16px;border:1px solid var(--border-2);border-radius:10px;background:var(--surface-2)}
+.rank-title{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.rank-title i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.rank-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.rank-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px;font-size:13px}
+.rank-row .pos{color:var(--faint);font-weight:700;font-size:12px}
+.rank-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-row b{font-variant-numeric:tabular-nums}
+.rank-row .mini{grid-column:2 / -1;height:4px;border-radius:4px;background:var(--track);overflow:hidden}
+.rank-row .mini span{display:block;height:100%;border-radius:4px;background:var(--accent)}
+
+/* ---------- Comparison chart ---------- */
+.chart-controls{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.chart-controls .spacer{flex:1}
+.overall{padding:14px 16px;border:1px solid var(--border-2);border-radius:11px;background:var(--surface-2);margin-bottom:16px}
+.overall-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.overall-head .ttl{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.overall-head .big{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.overall-head .conc{font-size:12.5px;color:var(--muted)}
+.overall-head .conc strong{color:var(--text)}
+.overall .track{height:14px;margin-top:10px}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--dot)}
+.legend b{color:var(--text);font-variant-numeric:tabular-nums}
+.track{height:18px;border-radius:20px;background:var(--track);overflow:hidden}
+.stack{display:flex;height:100%}
+.seg{height:100%;flex:none;box-shadow:inset -1px 0 0 var(--surface)}
+.seg:last-child{box-shadow:none}
+.bars{display:grid;gap:2px}
+.bar-row{display:grid;grid-template-columns:22px 150px minmax(0,1fr) 58px;gap:10px;align-items:center;padding:5px 6px;border-radius:8px;cursor:default}
+.bar-row:hover,.bar-row:focus-visible{background:var(--hover);outline:none}
+.bar-row .pos{color:var(--faint);font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.bar-row .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-row .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.chart-note{margin-top:10px;font-size:12px;color:var(--muted)}
+
+.tip{position:fixed;z-index:20;display:none;min-width:190px;padding:9px 11px;border-radius:9px;background:var(--tip-bg);color:var(--tip-text);font-size:12px;line-height:1.5;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.tip .t-name{font-weight:700;font-size:13px;margin-bottom:3px}
+.tip .t-row{display:flex;align-items:center;gap:7px}
+.tip .t-row i{width:8px;height:8px;border-radius:2px;background:var(--dot);flex:none}
+.tip .t-row b{margin-left:auto;padding-left:14px;font-variant-numeric:tabular-nums}
+.tip .t-row.sub{opacity:.75;padding-left:15px}
+.tip .t-row.total{margin-top:3px;padding-top:4px;border-top:1px solid rgba(255,255,255,.15)}
+.tip .t-row.hl{font-weight:700}
+
+/* ---------- Table ---------- */
+.table-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.table-tools .spacer{flex:1}
+.search{position:relative}
+.search svg{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.search .input{width:240px;padding-left:33px}
+.data-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid var(--edited-line);border-radius:9px;background:var(--edited-bg);color:var(--edited-text);font-size:12.5px}
+.data-state .spacer{flex:1}
+.data-state.ok{border-color:var(--ok-line);background:var(--ok-bg);color:var(--ok-text)}
+.data-state.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-text)}
+.edit-note{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.validation{margin:0 0 12px;padding:10px 12px;border-radius:9px;font-size:12.5px}
+.validation.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text)}
+.validation.ok{background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-text)}
+.validation ul{margin:4px 0 0;padding-left:18px}
+.tablewrap{overflow:auto;border:1px solid var(--border-2);border-radius:11px}
+table{width:100%;min-width:960px;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{padding:10px 10px;border-bottom:1px solid var(--border-2);text-align:right;white-space:nowrap}
+thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+thead th button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+thead th button::after{content:"↕";font-size:11px;opacity:.35}
+thead th[aria-sort=ascending] button::after{content:"▲";font-size:8px;opacity:1}
+thead th[aria-sort=descending] button::after{content:"▼";font-size:8px;opacity:1}
+thead th[aria-sort] button,thead th button:hover{color:var(--text)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+thead th:first-child{z-index:3}
+tbody th{font-weight:600;background:var(--surface)}
+tbody td{background:var(--surface);font-variant-numeric:tabular-nums}
+.col-status,.col-note{text-align:left}
+td.col-note{white-space:pre-wrap;overflow-wrap:anywhere;min-width:180px;max-width:320px;color:var(--muted)}
+tbody tr:hover > *{background:var(--hover)}
+tr.row-watch > *{background:var(--r-watch)}
+tr.row-issue > *{background:var(--r-issue)}
+tr.row-critical > *{background:var(--r-critical)}
+tbody tr:last-child > *{border-bottom:0}
+tbody td.cell-changed{background:var(--edited-bg)}
+tbody tr.row-edited > th{box-shadow:inset 3px 0 0 var(--primary)}
+tfoot th,tfoot td{background:var(--surface-2);border-top:2px solid var(--border);border-bottom:0;font-weight:700;font-variant-numeric:tabular-nums}
+.zero{color:var(--faint)}
+.faint{color:var(--faint)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid transparent}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-normal{background:var(--s-normal-bg);color:var(--s-normal)}
+.s-watch{background:var(--s-watch-bg);color:var(--s-watch)}
+.s-issue{background:var(--s-issue-bg);color:var(--s-issue)}
+.s-critical{background:var(--s-critical-bg);color:var(--s-critical);border-color:var(--s-critical-line)}
+.edit-input,.edit-select,.edit-note-input{height:32px;padding:0 8px;border:1px solid var(--border);border-radius:7px;background:var(--input-bg);color:var(--text);font-size:13px}
+.edit-input{width:84px;text-align:right;font-variant-numeric:tabular-nums}
+textarea.edit-note-input{display:block;width:260px;height:auto;min-height:32px;max-height:220px;padding:6px 8px;line-height:1.4;resize:vertical;font:inherit;font-size:13px;white-space:pre-wrap}
+.note-count{margin-top:3px;font-size:11px;color:var(--faint);text-align:right}
+.edit-input.changed,.edit-select.changed,.edit-note-input.changed{border-color:var(--primary);background:var(--edited-bg);box-shadow:0 0 0 1px var(--primary)}
+.edit-input:focus,.edit-select:focus,.edit-note-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.edit-input.invalid{border-color:var(--ink-rejected);background:var(--s-issue-bg)}
+.table-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+
+.source{margin:16px 2px 0;font-size:11.5px;color:var(--faint)}
+
+#toast{position:fixed;left:50%;bottom:22px;z-index:30;padding:9px 16px;border-radius:999px;background:var(--tip-bg);color:var(--tip-text);font-size:13px;font-weight:600;box-shadow:0 10px 26px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.error{background:#b42318}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1150px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.insights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  body{padding:14px 10px 24px}
+  .kpi-grid,.insights{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-value{font-size:24px}
+  .section{padding:16px 14px}
+  .bar-row{grid-template-columns:18px 96px minmax(0,1fr) 44px;gap:7px;padding:5px 2px}
+  .search,.search .input{width:100%}
+  .search{flex:1 1 100%}
+  .chart-controls .spacer{display:none}
+}
+@media(max-width:420px){.insights{grid-template-columns:1fr}.header-tools{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- Print ---------- */
+@media print{
+  @page{margin:10mm}
+  body{padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .header-tools,.chart-controls,.table-tools,.data-state button,.edit-note,.validation,.tip,#toast{display:none!important}
+  .section{box-shadow:none;break-inside:avoid;padding:12px 14px;margin:8px 0}
+  .section.table-section{break-inside:auto}
+  .kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .kpi-value{font-size:22px}
+  .insights{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rank-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tablewrap{overflow:visible;border:0}
+  table{min-width:0;font-size:9.5px}
+  th,td{padding:5px 6px;position:static!important}
+  tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="report-header">
+    <div>
+      <div class="eyebrow">RPTAMS Analytics</div>
+      <h1>Transaction Overview</h1>
+      <p class="lede"><span id="asOfText">Reporting date not set</span> · <span id="muniCount"></span> municipalities</p>
+    </div>
+    <div class="header-tools">
+      <label class="field"><span class="field-label">Reporting date</span><input class="input" id="asOfDate" type="date"></label>
+      <div class="field"><span class="field-label">Theme</span>
+        <div class="seg-toggle" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Light</button>
+          <button type="button" data-theme-choice="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"></path></svg>Dark</button>
+        </div>
+      </div>
+      <button class="btn" id="printBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"></path><path d="M6 14h12v7H6z"></path></svg>Print</button>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="sumTitle">
+    <div class="section-head"><div><h2 class="section-title" id="sumTitle">Executive Summary</h2><div class="section-sub">Current transaction workload and routing volume across all municipalities.</div></div></div>
+    <div class="kpi-grid" id="cards"></div>
+  </section>
+
+  <section class="section" aria-labelledby="findTitle">
+    <div class="section-head"><div><h2 class="section-title" id="findTitle">Key Findings</h2><div class="section-sub">Municipalities with the highest workload, routing, approval, rejection and TD-numbering activity.</div></div></div>
+    <div class="insights" id="insights"></div>
+    <h3 class="subhead">Top 5 Municipality Rankings</h3>
+    <div class="rank-grid" id="rankings"></div>
+  </section>
+
+  <section class="section" aria-labelledby="cmpTitle">
+    <div class="section-head"><div><h2 class="section-title" id="cmpTitle">Municipality Comparison</h2><div class="section-sub">See where transaction workload is concentrated. Hover over a bar for its full breakdown.</div></div></div>
+    <div class="chart-controls">
+      <div class="seg-toggle" role="group" aria-label="Data group" id="groupToggle">
+        <button type="button" data-group="status">Transaction Status</button>
+        <button type="button" data-group="routing">Transaction / Routing</button>
+      </div>
+      <div class="chips" id="metricChips" role="group" aria-label="Metric"></div>
+      <span class="spacer"></span>
+      <div class="seg-toggle" role="group" aria-label="Municipalities shown" id="scopeToggle">
+        <button type="button" data-scope="top5">Top 5</button>
+        <button type="button" data-scope="all" id="scopeAll">All</button>
+      </div>
+    </div>
+    <div class="overall" id="overall"></div>
+    <div class="bars" id="bars"></div>
+    <div class="chart-note" id="chartNote"></div>
+  </section>
+
+  <section class="section table-section" aria-labelledby="tblTitle">
+    <div class="section-head"><div><h2 class="section-title" id="tblTitle">Detailed Municipality Data</h2><div class="section-sub">Search, sort and edit the full municipality breakdown.</div></div></div>
+    <div class="data-state" id="dataState" hidden="">
+      <span id="dataStateText"></span><span class="spacer"></span>
+      <button class="btn btn-primary" id="saveFileBtn2" type="button" hidden="">Save to file</button>
+      <button class="btn" id="pickFileBtn" type="button" hidden="">Save to a different file…</button>
+      <button class="btn btn-danger" id="resetBtn" type="button">Reset to original data</button>
+    </div>
+    <div class="table-tools">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input class="input" id="search" type="search" placeholder="Search municipality or note" aria-label="Search municipalities"></label>
+      <span class="spacer"></span>
+      <button class="btn btn-primary" id="editBtn" type="button">Edit Municipality Data</button>
+      <button class="btn" id="cancelBtn" type="button" hidden="">Cancel</button>
+      <button class="btn" id="saveFileBtn" type="button" title="Download a copy of this dashboard with your data inside it, so it opens with your edits on any computer or browser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"></path><path d="M7 3v5h8V3M7 21v-7h10v7"></path></svg>Save to file</button>
+      <button class="btn" id="csvBtn" type="button" title="Download as a spreadsheet file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path></svg>Export CSV</button>
+      <button class="btn" id="jsonBtn" type="button" title="Download data that can be imported again">Export JSON</button>
+      <button class="btn" id="importBtn" type="button" title="Load data from a JSON export or from a dashboard file saved with Save to file">Import</button>
+      <input type="file" id="importFile" accept=".json,.html,.htm,application/json,text/html" hidden="">
+    </div>
+    <p class="edit-note" id="editNote" hidden="">Municipality names are fixed. Enter whole numbers from 0 to 99,999, set a System Status tag and add an optional note (up to 500 characters; press Enter for a new line). <strong>Save &amp; Recalculate</strong> updates the totals, findings, rankings and charts. Changed cells are highlighted in blue and edited rows are marked on the left; hover a changed cell to see its original value.</p>
+    <div class="validation" id="validationBox" hidden=""></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <div class="table-foot"><span id="rowCount"></span><span>Rows tinted by System Status: Watch, Issue, Critical.</span></div>
+  </section>
+
+  <p class="source">Source: Consolidated RPTAMS transaction summary from 32 municipalities.</p>
+</div>
+<div id="tip" class="tip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Data saved into this file by "Save to file". null = no saved data yet. -->
+<script type="application/json" id="embeddedData">{
+ "saved_at": "2026-12-01T09:22:20.554Z",
+ "reporting_date": "2026-12-01",
+ "municipalities": [
+  {
+   "municipality": "Alilem",
+   "active": 2,
+   "td": 1,
+   "rejected": 20,
+   "approved": 1,
+   "new_property": 0,
+   "assessment": 20,
+   "annotations": 0,
+   "issue_status": "Watch",
+   "issue_note": "Pending Transactions: Encoded since last week ~ 11/23/26\n\nRPTAMS face to face visitation: 10/26/26"
+  },
+  {
+   "municipality": "Banayoyo",
+   "active": 25,
+   "td": 21,
+   "rejected": 46,
+   "approved": 46,
+   "new_property": 90,
+   "assessment": 84,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "Follow up, report.\n11/11/26\n\nNo TD/FAAS record for most of the encoded transactions.  (after the face to face visitation).\n11/05/26\n\nRPTAMS face to face visitation: 10/28/26"
+  },
+  {
+   "municipality": "Bantay",
+   "active": 14,
+   "td": 8,
+   "rejected": 27,
+   "approved": 37,
+   "new_property": 23,
+   "assessment": 69,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Burgos",
+   "active": 3,
+   "td": 0,
+   "rejected": 8,
+   "approved": 1,
+   "new_property": 0,
+   "assessment": 13,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "Encoded Transaction cannot be found on the RPTAMS Dashboard - 11/09/26, 11/25/26."
+  },
+  {
+   "municipality": "Cabugao",
+   "active": 30,
+   "td": 11,
+   "rejected": 34,
+   "approved": 11,
+   "new_property": 11,
+   "assessment": 113,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/11/26"
+  },
+  {
+   "municipality": "Caoayan",
+   "active": 6,
+   "td": 2,
+   "rejected": 6,
+   "approved": 11,
+   "new_property": 9,
+   "assessment": 20,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Cervantes",
+   "active": 6,
+   "td": 0,
+   "rejected": 23,
+   "approved": 10,
+   "new_property": 16,
+   "assessment": 21,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/11/26"
+  },
+  {
+   "municipality": "Del Pilar",
+   "active": 6,
+   "td": 0,
+   "rejected": 7,
+   "approved": 0,
+   "new_property": 0,
+   "assessment": 13,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "RPTAMS face to face visitation: 10/27/26"
+  },
+  {
+   "municipality": "Galimuyod",
+   "active": 11,
+   "td": 1,
+   "rejected": 20,
+   "approved": 16,
+   "new_property": 9,
+   "assessment": 58,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Encoded FAAS, Missing value: market value, and assessment value.\n11/09/26\n\nRPTAMS face to face visitation: 10/28/26"
+  },
+  {
+   "municipality": "Lidlidda",
+   "active": 10,
+   "td": 1,
+   "rejected": 8,
+   "approved": 6,
+   "new_property": 16,
+   "assessment": 12,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "RPTAMS face to face visitation: 10/28/26"
+  },
+  {
+   "municipality": "Magsingal",
+   "active": 15,
+   "td": 5,
+   "rejected": 12,
+   "approved": 25,
+   "new_property": 0,
+   "assessment": 52,
+   "annotations": 0,
+   "issue_status": "Critical",
+   "issue_note": "Required Installation of RPTAMS APP.\n\nRepaired and Delivered: 11/25/26"
+  },
+  {
+   "municipality": "Nagbukel",
+   "active": 0,
+   "td": 0,
+   "rejected": 0,
+   "approved": 0,
+   "new_property": 0,
+   "assessment": 0,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Narvacan",
+   "active": 50,
+   "td": 19,
+   "rejected": 23,
+   "approved": 12,
+   "new_property": 9,
+   "assessment": 75,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/09/26"
+  },
+  {
+   "municipality": "Quirino",
+   "active": 5,
+   "td": 0,
+   "rejected": 15,
+   "approved": 1,
+   "new_property": 8,
+   "assessment": 14,
+   "annotations": 0,
+   "issue_status": "Watch",
+   "issue_note": "Reported Unable to Launch RPTAMS APP.\n~ Unverified if resolved.\n- 11/12/26\n\nOnline System Functionality Test by RPTAMS TEAM: 11/11/26"
+  },
+  {
+   "municipality": "Salcedo",
+   "active": 2,
+   "td": 0,
+   "rejected": 8,
+   "approved": 14,
+   "new_property": 7,
+   "assessment": 18,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "MS Office ~ Licensing ( Required Activation).\n11/23/26\n\nMissing Encoded Transaction Data, please restore.\n(responded by RPTAMS).\n11/11/26\n\nRPTAMS face to face visitation: 10/28/26"
+  },
+  {
+   "municipality": "San Emilio",
+   "active": 4,
+   "td": 0,
+   "rejected": 10,
+   "approved": 0,
+   "new_property": 10,
+   "assessment": 14,
+   "annotations": 0,
+   "issue_status": "Critical",
+   "issue_note": "No TD/FAAS record for most of the encoded transactions.\n11/05/26\n\nRPTAMS face to face visitation: 10/27/26"
+  },
+  {
+   "municipality": "San Esteban",
+   "active": 5,
+   "td": 0,
+   "rejected": 16,
+   "approved": 3,
+   "new_property": 14,
+   "assessment": 10,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/09/26"
+  },
+  {
+   "municipality": "San Ildefonso",
+   "active": 11,
+   "td": 0,
+   "rejected": 10,
+   "approved": 12,
+   "new_property": 2,
+   "assessment": 31,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "San Juan",
+   "active": 17,
+   "td": 5,
+   "rejected": 17,
+   "approved": 5,
+   "new_property": 1,
+   "assessment": 38,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/10/26"
+  },
+  {
+   "municipality": "San Vicente",
+   "active": 7,
+   "td": 4,
+   "rejected": 4,
+   "approved": 11,
+   "new_property": 4,
+   "assessment": 23,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Santa",
+   "active": 16,
+   "td": 6,
+   "rejected": 14,
+   "approved": 3,
+   "new_property": 15,
+   "assessment": 22,
+   "annotations": 0,
+   "issue_status": "Watch",
+   "issue_note": "Reported Bug: Active Transaction Display is inconsistent with the actually loaded transaction. (possible did not clear transaction data of last loaded transaction).\n11/17/26\n\nOnline System Functionality Test by RPTAMS TEAM: 11/11/26"
+  },
+  {
+   "municipality": "Santa Catalina",
+   "active": 24,
+   "td": 7,
+   "rejected": 27,
+   "approved": 0,
+   "new_property": 2,
+   "assessment": 51,
+   "annotations": 0,
+   "issue_status": "Watch",
+   "issue_note": "Pending Transactions: Encoded since last week ~ 11/23/26"
+  },
+  {
+   "municipality": "Santa Cruz",
+   "active": 72,
+   "td": 49,
+   "rejected": 39,
+   "approved": 12,
+   "new_property": 10,
+   "assessment": 133,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "Missing: Encoded Transaction Data [ FAAS, TD & Requirements ]\n11/11/26- 11/23/26 (unverified if recovered/restored or resolved).\n\nRPTAMS face to face visitation: 10/29/26"
+  },
+  {
+   "municipality": "Santa Lucia",
+   "active": 36,
+   "td": 22,
+   "rejected": 10,
+   "approved": 8,
+   "new_property": 0,
+   "assessment": 58,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "RPTAMS APP: Failed to run.\n11/18/26\n\nRPTAMS face to face visitation: 10/29/26"
+  },
+  {
+   "municipality": "Santa Maria",
+   "active": 17,
+   "td": 0,
+   "rejected": 47,
+   "approved": 37,
+   "new_property": 10,
+   "assessment": 98,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/10/26"
+  },
+  {
+   "municipality": "Santiago",
+   "active": 6,
+   "td": 3,
+   "rejected": 24,
+   "approved": 2,
+   "new_property": 13,
+   "assessment": 21,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Santo Domingo",
+   "active": 13,
+   "td": 2,
+   "rejected": 11,
+   "approved": 0,
+   "new_property": 3,
+   "assessment": 21,
+   "annotations": 0,
+   "issue_status": "Issue",
+   "issue_note": "Cannot Login: Due to MS Office License, Cannot Upload FAAS Sketch Plan"
+  },
+  {
+   "municipality": "Sigay",
+   "active": 3,
+   "td": 0,
+   "rejected": 0,
+   "approved": 1,
+   "new_property": 2,
+   "assessment": 2,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "RPTAMS face to face visitation: 10/27/26"
+  },
+  {
+   "municipality": "Sinait",
+   "active": 24,
+   "td": 10,
+   "rejected": 15,
+   "approved": 17,
+   "new_property": 0,
+   "assessment": 57,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "Online System Functionality Test by RPTAMS TEAM: 11/12/26"
+  },
+  {
+   "municipality": "Sugpon",
+   "active": 4,
+   "td": 2,
+   "rejected": 8,
+   "approved": 3,
+   "new_property": 10,
+   "assessment": 6,
+   "annotations": 0,
+   "issue_status": "Watch",
+   "issue_note": "Newly encoded transaction still not available or forwarded to provincial server.\n11/23/26\n\nRPTAMS face to face visitation: 10/26/26"
+  },
+  {
+   "municipality": "Suyo",
+   "active": 9,
+   "td": 1,
+   "rejected": 6,
+   "approved": 1,
+   "new_property": 1,
+   "assessment": 15,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "RPTAMS face to face visitation: 10/29/26"
+  },
+  {
+   "municipality": "Tagudin",
+   "active": 38,
+   "td": 19,
+   "rejected": 16,
+   "approved": 12,
+   "new_property": 2,
+   "assessment": 80,
+   "annotations": 0,
+   "issue_status": "Normal",
+   "issue_note": "RPTAMS face to face visitation: 10/29/26"
+  }
+ ]
+}</script>
+<script>
+(() => {
+'use strict';
+// Clean copy of this page, taken before anything is drawn. "Save to file" writes it out with the data inside.
+const SOURCE='<!doctype html>\n'+document.documentElement.outerHTML.replace(/^<html([^>]*?) data-theme="[^"]*"/,'<html$1');
+const EMBED_OPEN='<script type="application/json" id="embedded'+'Data">', EMBED_CLOSE='</scr'+'ipt>';
+const BASELINE=[{"municipality": "Alilem", "active": 2, "td": 1, "rejected": 20, "approved": 1, "new_property": 0, "assessment": 20, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Banayoyo", "active": 25, "td": 21, "rejected": 46, "approved": 46, "new_property": 90, "assessment": 84, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Bantay", "active": 14, "td": 8, "rejected": 27, "approved": 37, "new_property": 23, "assessment": 69, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Burgos", "active": 3, "td": 0, "rejected": 8, "approved": 1, "new_property": 0, "assessment": 13, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Cabugao", "active": 30, "td": 11, "rejected": 34, "approved": 11, "new_property": 11, "assessment": 113, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Caoayan", "active": 6, "td": 2, "rejected": 6, "approved": 11, "new_property": 9, "assessment": 20, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Cervantes", "active": 6, "td": 0, "rejected": 23, "approved": 10, "new_property": 16, "assessment": 21, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Del Pilar", "active": 6, "td": 0, "rejected": 7, "approved": 0, "new_property": 0, "assessment": 13, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Galimuyod", "active": 11, "td": 1, "rejected": 20, "approved": 16, "new_property": 9, "assessment": 58, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Lidlidda", "active": 10, "td": 1, "rejected": 8, "approved": 6, "new_property": 16, "assessment": 12, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Magsingal", "active": 15, "td": 5, "rejected": 12, "approved": 25, "new_property": 0, "assessment": 52, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Nagbukel", "active": 0, "td": 0, "rejected": 0, "approved": 0, "new_property": 0, "assessment": 0, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Narvacan", "active": 50, "td": 19, "rejected": 23, "approved": 12, "new_property": 9, "assessment": 75, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Quirino", "active": 5, "td": 0, "rejected": 15, "approved": 1, "new_property": 8, "assessment": 14, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Salcedo", "active": 2, "td": 0, "rejected": 8, "approved": 14, "new_property": 7, "assessment": 18, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "San Emilio", "active": 4, "td": 0, "rejected": 10, "approved": 0, "new_property": 10, "assessment": 14, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "San Esteban", "active": 5, "td": 0, "rejected": 16, "approved": 3, "new_property": 14, "assessment": 10, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "San Ildefonso", "active": 11, "td": 0, "rejected": 10, "approved": 12, "new_property": 2, "assessment": 31, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "San Juan", "active": 17, "td": 5, "rejected": 17, "approved": 5, "new_property": 1, "assessment": 38, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "San Vicente", "active": 7, "td": 4, "rejected": 4, "approved": 11, "new_property": 4, "assessment": 23, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santa", "active": 16, "td": 6, "rejected": 14, "approved": 3, "new_property": 15, "assessment": 22, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santa Catalina", "active": 24, "td": 7, "rejected": 27, "approved": 0, "new_property": 2, "assessment": 51, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santa Cruz", "active": 72, "td": 49, "rejected": 39, "approved": 12, "new_property": 10, "assessment": 133, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santa Lucia", "active": 36, "td": 22, "rejected": 10, "approved": 8, "new_property": 0, "assessment": 58, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santa Maria", "active": 17, "td": 0, "rejected": 47, "approved": 37, "new_property": 10, "assessment": 98, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santiago", "active": 6, "td": 3, "rejected": 24, "approved": 2, "new_property": 13, "assessment": 21, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Santo Domingo", "active": 13, "td": 2, "rejected": 11, "approved": 0, "new_property": 3, "assessment": 21, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Sigay", "active": 3, "td": 0, "rejected": 0, "approved": 1, "new_property": 2, "assessment": 2, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Sinait", "active": 24, "td": 10, "rejected": 15, "approved": 17, "new_property": 0, "assessment": 57, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Sugpon", "active": 4, "td": 2, "rejected": 8, "approved": 3, "new_property": 10, "assessment": 6, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Suyo", "active": 9, "td": 1, "rejected": 6, "approved": 1, "new_property": 1, "assessment": 15, "annotations": 0, "issue_status":"Normal", "issue_note":""}, {"municipality": "Tagudin", "active": 38, "td": 19, "rejected": 16, "approved": 12, "new_property": 2, "assessment": 80, "annotations": 0, "issue_status":"Normal", "issue_note":""}];
+
+const FIELDS=['active','td','rejected','approved','new_property','assessment','annotations'];
+const NAMES={active:'Active',td:'For TD Numbering',rejected:'Rejected',approved:'Approved',new_property:'Newly Declared Property',assessment:'Assessment Transaction',annotations:'Annotations'};
+const STATUSES=['Normal','Watch','Issue','Critical'];
+const NOTE_MAX=500;
+const cleanNote=s=>String(s??'').replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').trim().slice(0,NOTE_MAX);
+const GROUPS={status:['active','td','rejected','approved'],routing:['new_property','assessment']};
+const KEYS={theme:'rptams.analystDashboard.theme',data:'rptams.analystDashboard.data.v1',asOf:'rptams.analystDashboard.asOf'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('en-US');
+const pct=(n,d)=>d?(Math.round(1000*n/d)/10)+'%':'0%';
+const canon=x=>({municipality:x.municipality,...Object.fromEntries(FIELDS.map(k=>[k,x[k]])),issue_status:x.issue_status,issue_note:x.issue_note});
+const clone=list=>list.map(canon);
+const store={
+  get(k){try{return localStorage.getItem(k)}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},
+  del(k){try{localStorage.removeItem(k)}catch{}}
+};
+
+let data=clone(BASELINE), savedAt=null;
+let group='status', metric='combined', scope='top5', sortKey='municipality', sortDir=1;
+let editing=false, draft=null, editOrder=null, dirty=false;
+
+// ---------- Toast ----------
+const toastEl=$('#toast'); let toastTimer;
+function toast(msg,isError){
+  toastEl.textContent=msg; toastEl.classList.toggle('error',!!isError); toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),isError?4200:Math.max(1800,msg.length*55));
+}
+
+// ---------- Data checks (used for saved data and imports) ----------
+function normalize(list,base){
+  const errors=[];
+  if(!Array.isArray(list)) return {errors:['The file must contain a list of municipality records.']};
+  const known=new Map(base.map(b=>[b.municipality.toLowerCase(),b]));
+  const seen=new Map();
+  for(const o of list){
+    const name=o&&typeof o==='object'?String(o.municipality??'').trim():'';
+    const key=name.toLowerCase();
+    if(!known.has(key)){errors.push(`Unknown municipality: “${name||'(blank)'}”.`);continue}
+    if(seen.has(key)){errors.push(`${name} appears more than once.`);continue}
+    seen.set(key,o);
+  }
+  let missing=0;
+  const out=base.map(b=>{
+    const o=seen.get(b.municipality.toLowerCase());
+    if(!o){missing++;return canon(b)}
+    const x={municipality:b.municipality};
+    for(const k of FIELDS){
+      const v=o[k]===undefined?b[k]:Number(o[k]);
+      if(!Number.isInteger(v)||v<0||v>99999){errors.push(`${b.municipality}: ${NAMES[k]} must be a whole number from 0 to 99,999.`);x[k]=b[k]}
+      else x[k]=v;
+    }
+    if(x.td>x.active) errors.push(`${b.municipality}: For TD Numbering (${x.td}) cannot be more than Active (${x.active}).`);
+    x.issue_status=STATUSES.includes(o.issue_status)?o.issue_status:'Normal';
+    x.issue_note=typeof o.issue_note==='string'?cleanNote(o.issue_note):'';
+    return canon(x);
+  });
+  return {data:out,errors,missing,matched:seen.size};
+}
+const validDate=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s};
+const longDate=s=>new Date(s+'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+const dateTime=s=>new Date(s).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
+// Data saved inside this file (by "Save to file"), if any.
+let EMBED=null, embedProblem=false;
+try{
+  const raw=JSON.parse(document.getElementById('embeddedData').textContent||'null');
+  if(raw&&typeof raw==='object'){
+    const r=normalize(raw.municipalities,BASELINE);
+    if(r.errors.length) embedProblem=true;
+    else EMBED={saved_at:typeof raw.saved_at==='string'?raw.saved_at:null,reporting_date:validDate(raw.reporting_date)?raw.reporting_date:null,data:r.data};
+  }
+}catch{embedProblem=true}
+// What the file on disk currently holds. Updated after each direct save into the file.
+let FILE_DATA=EMBED?EMBED.data:clone(BASELINE);
+let FILE_BASE=EMBED?EMBED.saved_at:null;
+const isFileData=()=>JSON.stringify(data)===JSON.stringify(FILE_DATA);
+
+// Browser-saved edits are used when they were made on top of this same file,
+// or when this file has no data of its own (e.g. a new version of the dashboard).
+let fromBrowser=false;
+function loadSaved(){
+  data=clone(FILE_DATA);
+  const raw=store.get(KEYS.data); if(!raw) return;
+  try{
+    const s=JSON.parse(raw);
+    const base=s&&typeof s.base==='string'?s.base:null;
+    if(EMBED&&base!==FILE_BASE) return;
+    const r=normalize(s&&s.data,BASELINE);
+    if(!r.errors.length){data=r.data;savedAt=s.saved||null;fromBrowser=true}
+  }catch{}
+}
+function persist(){
+  if(isFileData()){store.del(KEYS.data);savedAt=null;return true}
+  savedAt=new Date().toISOString();
+  const ok=store.set(KEYS.data,JSON.stringify({saved:savedAt,base:FILE_BASE,data}));
+  if(!ok) toast('Changes are applied, but this browser could not save them.',true);
+  return ok;
+}
+
+// ---------- Header ----------
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===t)));
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.themeChoice);store.set(KEYS.theme,b.dataset.themeChoice)}));
+applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+
+const asOfInput=$('#asOfDate');
+function renderAsOf(){
+  const v=asOfInput.value;
+  $('#asOfText').innerHTML=v?'As of <strong>'+esc(new Date(v+'T00:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}))+'</strong>':'Reporting date not set';
+}
+asOfInput.addEventListener('change',()=>{asOfInput.value?store.set(KEYS.asOf,asOfInput.value):store.del(KEYS.asOf);renderAsOf();if(autoSave)writeToDisk();renderDataState()});
+$('#printBtn').addEventListener('click',()=>window.print());
+
+// ---------- Summary ----------
+function totals(list){const t={};for(const k of FIELDS)t[k]=list.reduce((s,x)=>s+x[k],0);return t}
+const statusVolume=x=>x.active+x.rejected+x.approved;
+const routingVolume=x=>x.new_property+x.assessment;
+
+function renderCards(){
+  const t=totals(data), tagged=data.filter(x=>x.issue_status!=='Normal');
+  const by=s=>tagged.filter(x=>x.issue_status===s).length;
+  const issueNote=tagged.length?['Critical','Issue','Watch'].filter(by).map(s=>`${by(s)} ${s}`).join(' · '):'All municipalities normal';
+  const cards=[
+    ['Active',t.active,`${fmt(t.td)} of these for TD numbering`,'var(--ink-active)'],
+    ['For TD Numbering',t.td,`${pct(t.td,t.active)} of active transactions`,'var(--ink-td)'],
+    ['Rejected',t.rejected,'Transactions returned or rejected','var(--ink-rejected)'],
+    ['Approved',t.approved,'Approved transactions','var(--ink-approved)'],
+    ['Routing Volume',t.new_property+t.assessment,`${fmt(t.new_property)} new property · ${fmt(t.assessment)} assessment`,'var(--ink-routing)'],
+    ['System Issues',tagged.length,issueNote,'var(--ink-issues)']
+  ];
+  $('#cards').innerHTML=cards.map(([l,v,n,a])=>`<div class="kpi" style="--accent:${a}"><div class="kpi-label">${l}</div><div class="kpi-value num">${fmt(v)}</div><div class="kpi-note">${esc(n)}</div></div>`).join('');
+}
+
+function leaders(fn){
+  const max=Math.max(...data.map(fn));
+  if(max<=0) return {text:'—',v:0};
+  const names=data.filter(x=>fn(x)===max).map(x=>x.municipality);
+  const text=names.length===1?names[0]:names.length===2?names.join(' & '):`${names[0]} + ${names.length-1} more`;
+  return {text,v:max,tie:names.length>1,names};
+}
+function renderFindings(){
+  const items=[
+    ['Highest Active',x=>x.active,v=>`<strong>${fmt(v)}</strong> active transactions`,'var(--ink-active)'],
+    ['Highest TD Numbering',x=>x.td,v=>`<strong>${fmt(v)}</strong> for TD numbering`,'var(--ink-td)'],
+    ['Highest Rejected',x=>x.rejected,v=>`<strong>${fmt(v)}</strong> rejected transactions`,'var(--ink-rejected)'],
+    ['Highest Approved',x=>x.approved,v=>`<strong>${fmt(v)}</strong> approved transactions`,'var(--ink-approved)'],
+    ['Highest Routing Volume',routingVolume,v=>`<strong>${fmt(v)}</strong> routed transactions`,'var(--ink-routing)'],
+    ['Highest Overall Status Volume',statusVolume,v=>`<strong>${fmt(v)}</strong> active, rejected and approved`,'var(--ink-overall)']
+  ];
+  $('#insights').innerHTML=items.map(([k,fn,d,a])=>{
+    const L=leaders(fn);
+    const title=L.tie?` title="${esc(L.names.join(', '))}"`:'';
+    return `<div class="insight" style="--accent:${a}"><span class="kicker">${k}</span><b${title}>${esc(L.text)}</b><span class="detail">${L.v?d(L.v)+(L.tie?' each':''):'No transactions recorded'}</span></div>`;
+  }).join('');
+
+  const ranks=[
+    ['Active Transactions',x=>x.active,'var(--c-active)'],
+    ['Routing Volume',routingVolume,'var(--c-assessment)'],
+    ['Rejected Transactions',x=>x.rejected,'var(--c-rejected)'],
+    ['Approved Transactions',x=>x.approved,'var(--c-approved)']
+  ];
+  $('#rankings').innerHTML=ranks.map(([t,fn,a])=>{
+    const top=data.slice().sort((p,q)=>fn(q)-fn(p)||p.municipality.localeCompare(q.municipality)).slice(0,5);
+    const max=Math.max(1,fn(top[0]||{active:0,rejected:0,approved:0,new_property:0,assessment:0}));
+    return `<div class="rank-card" style="--accent:${a}"><div class="rank-title"><i></i>${t}</div><ol class="rank-list">${
+      top.map((x,i)=>`<li class="rank-row"><span class="pos">${i+1}</span><span class="nm">${esc(x.municipality)}</span><b>${fmt(fn(x))}</b><span class="mini"><span style="width:${fn(x)/max*100}%"></span></span></li>`).join('')
+    }</ol></div>`;
+  }).join('');
+}
+
+// ---------- Comparison chart ----------
+const chartValue=x=>metric!=='combined'?x[metric]:group==='status'?statusVolume(x):routingVolume(x);
+function segments(x){
+  if(metric!=='combined') return [[metric,x[metric]]];
+  if(group==='status'){const td=Math.min(x.td,x.active);return [['active',x.active-td],['td',td],['rejected',x.rejected],['approved',x.approved]]}
+  return [['new_property',x.new_property],['assessment',x.assessment]];
+}
+const seg=(k,v,scale)=>v>0?`<span class="seg" style="width:${v/scale*100}%;background:var(--c-${k})"></span>`:'';
+
+function renderControls(){
+  document.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));
+  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===scope)));
+  $('#scopeAll').textContent='All '+data.length;
+  const opts=[['combined','Combined',null],...GROUPS[group].map(k=>[k,k==='td'?'For TD Numbering':group==='status'?'Total '+NAMES[k]:NAMES[k],k])];
+  $('#metricChips').innerHTML=opts.map(([v,l,k])=>`<button type="button" class="chip" data-metric="${v}" aria-pressed="${v===metric}">${k?`<i style="--dot:var(--c-${k})"></i>`:''}${l}</button>`).join('');
+}
+
+function renderChart(){
+  const t=totals(data), total=chartValue(t);
+  const sorted=data.slice().sort((a,b)=>chartValue(b)-chartValue(a)||a.municipality.localeCompare(b.municipality));
+  const top5=sorted.slice(0,5).reduce((s,x)=>s+chartValue(x),0);
+  const label=metric==='combined'?(group==='status'?'Combined status volume':'Combined routing volume'):NAMES[metric];
+  let legend;
+  if(metric==='combined'&&group==='status'){
+    legend=[['active',`Active <b>${fmt(t.active)}</b> · ${pct(t.active,total)}`],['td',`For TD Numbering <b>${fmt(t.td)}</b> · ${pct(t.td,t.active)} of Active`],['rejected',`Rejected <b>${fmt(t.rejected)}</b> · ${pct(t.rejected,total)}`],['approved',`Approved <b>${fmt(t.approved)}</b> · ${pct(t.approved,total)}`]];
+  }else legend=segments(t).map(([k,v])=>[k,`${NAMES[k]} <b>${fmt(v)}</b>${metric==='combined'?' · '+pct(v,total):''}`]);
+  $('#overall').innerHTML=`<div class="overall-head"><div><div class="ttl">All municipalities · ${esc(label)}</div><div class="big num">${fmt(total)}</div></div>
+    <div class="conc">${total?`The top 5 municipalities account for <strong>${pct(top5,total)}</strong> of this total.`:'No transactions recorded.'}</div></div>
+    <div class="track"><div class="stack">${segments(t).map(([k,v])=>seg(k,v,Math.max(1,total))).join('')}</div></div>
+    <div class="legend">${legend.map(([k,h])=>`<span><i style="--dot:var(--c-${k})"></i>${h}</span>`).join('')}</div>`;
+
+  const rows=scope==='top5'?sorted.slice(0,5):sorted;
+  const max=Math.max(1,...rows.map(chartValue));
+  $('#bars').innerHTML=rows.map((x,i)=>`<div class="bar-row" tabindex="0" data-m="${esc(x.municipality)}" aria-label="${esc(x.municipality)}: ${fmt(chartValue(x))}">
+    <span class="pos">${i+1}</span><span class="nm">${esc(x.municipality)}</span>
+    <div class="track"><div class="stack">${segments(x).map(([k,v])=>seg(k,v,max)).join('')}</div></div>
+    <b class="val">${fmt(chartValue(x))}</b></div>`).join('');
+  $('#chartNote').textContent=metric==='combined'&&group==='status'
+    ?'Combined status volume = Active + Rejected + Approved. For TD Numbering is part of Active, so it is shown inside the Active bar and not added again.'
+    :metric==='combined'?'Combined routing volume = Newly Declared Property + Assessment Transaction.':'';
+}
+
+// Tooltip
+const tip=$('#tip');
+function tipHtml(x){
+  const line=(k,label,v,cls='')=>`<div class="t-row ${cls}"><i style="--dot:var(--c-${k})"></i>${label}<b>${fmt(v)}</b></div>`;
+  let h=`<div class="t-name">${esc(x.municipality)}</div>`;
+  const hl=k=>metric===k?'hl':'';
+  if(group==='status'){
+    h+=line('active','Active',x.active,hl('active'))+line('td','For TD Numbering',x.td,'sub '+hl('td'))+line('rejected','Rejected',x.rejected,hl('rejected'))+line('approved','Approved',x.approved,hl('approved'));
+    h+=`<div class="t-row total ${hl('combined')}">Status volume<b>${fmt(statusVolume(x))}</b></div>`;
+  }else{
+    h+=line('new_property','New Property',x.new_property,hl('new_property'))+line('assessment','Assessment',x.assessment,hl('assessment'));
+    h+=`<div class="t-row total ${hl('combined')}">Routing volume<b>${fmt(routingVolume(x))}</b></div>`;
+  }
+  return h;
+}
+function showTip(row,cx,cy){
+  const x=data.find(d=>d.municipality===row.dataset.m); if(!x) return;
+  tip.innerHTML=tipHtml(x); tip.style.display='block';
+  if(cx===undefined){const r=row.getBoundingClientRect();cx=r.left+170;cy=r.bottom-4}
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.min(cx+14,innerWidth-w-8)+'px';
+  tip.style.top=(cy+14+h>innerHeight?cy-h-10:cy+14)+'px';
+}
+const hideTip=()=>{tip.style.display='none'};
+$('#bars').addEventListener('mousemove',e=>{const r=e.target.closest('.bar-row');r?showTip(r,e.clientX,e.clientY):hideTip()});
+$('#bars').addEventListener('mouseleave',hideTip);
+$('#bars').addEventListener('focusin',e=>{const r=e.target.closest('.bar-row');if(r)showTip(r)});
+$('#bars').addEventListener('focusout',hideTip);
+window.addEventListener('scroll',hideTip,{passive:true});
+
+$('#groupToggle').addEventListener('click',e=>{const b=e.target.closest('[data-group]');if(!b||b.dataset.group===group)return;group=b.dataset.group;metric='combined';renderControls();renderChart()});
+$('#metricChips').addEventListener('click',e=>{const b=e.target.closest('[data-metric]');if(!b)return;metric=b.dataset.metric;renderControls();renderChart()});
+$('#scopeToggle').addEventListener('click',e=>{const b=e.target.closest('[data-scope]');if(!b)return;scope=b.dataset.scope;renderControls();renderChart()});
+
+// ---------- Table ----------
+const COLS=[['municipality','Municipality'],['active','Active'],['td','TD Numbering'],['rejected','Rejected'],['approved','Approved'],['new_property','New Property'],['assessment','Assessment'],['annotations','Annotations'],['issue_status','System Status'],['issue_note','Issue / Note']];
+$('#thead').innerHTML=COLS.map(([k,l])=>{
+  const cls=k==='issue_status'?' class="col-status"':k==='issue_note'?' class="col-note"':'';
+  return k==='issue_note'?`<th scope="col"${cls}>${l}</th>`:`<th scope="col"${cls} data-k="${k}"><button type="button" data-sort="${k}">${l}</button></th>`;
+}).join('');
+$('#thead').addEventListener('click',e=>{
+  const b=e.target.closest('[data-sort]'); if(!b||editing) return;
+  const k=b.dataset.sort;
+  if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=(k==='municipality')?1:-1;}
+  renderTable();
+});
+const searchEl=$('#search');
+searchEl.addEventListener('input',()=>renderTable());
+
+function sortedFiltered(){
+  const q=searchEl.value.trim().toLowerCase();
+  const list=data.filter(x=>!q||x.municipality.toLowerCase().includes(q)||x.issue_note.toLowerCase().includes(q)||x.issue_status.toLowerCase()===q);
+  return list.sort((a,b)=>{
+    const r=sortKey==='municipality'?a.municipality.localeCompare(b.municipality)
+      :sortKey==='issue_status'?STATUSES.indexOf(a.issue_status)-STATUSES.indexOf(b.issue_status)
+      :a[sortKey]-b[sortKey];
+    return r*sortDir||a.municipality.localeCompare(b.municipality);
+  });
+}
+const rowClass=s=>s&&s!=='Normal'?'row-'+s.toLowerCase():'';
+const numCell=v=>`<td class="${v===0?'zero':''}">${fmt(v)}</td>`;
+
+function renderTable(){
+  document.querySelectorAll('#thead th[data-k]').forEach(th=>{
+    if(th.dataset.k===sortKey) th.setAttribute('aria-sort',sortDir===1?'ascending':'descending'); else th.removeAttribute('aria-sort');
+  });
+  const tbody=$('#tbody'), tfoot=$('#tfoot');
+  if(editing){
+    tbody.innerHTML=editOrder.map(i=>{
+      const x=draft[i];
+      return `<tr class="${rowClass(x.issue_status)}" data-i="${i}"><th scope="row">${esc(x.municipality)}</th>${
+        FIELDS.map(k=>`<td><input class="edit-input" data-i="${i}" data-k="${k}" type="number" inputmode="numeric" min="0" max="99999" step="1" value="${esc(x[k])}" aria-label="${esc(x.municipality)} ${NAMES[k]}"></td>`).join('')
+      }<td class="col-status"><select class="edit-select" data-i="${i}" data-k="issue_status" aria-label="${esc(x.municipality)} system status">${STATUSES.map(s=>`<option${s===x.issue_status?' selected':''}>${s}</option>`).join('')}</select></td>
+      <td class="col-note"><textarea class="edit-note-input" data-i="${i}" data-k="issue_note" rows="2" maxlength="${NOTE_MAX}" placeholder="e.g. sync delay, crash, offline&#10;Press Enter for a new line" aria-label="${esc(x.municipality)} issue note">${esc(x.issue_note)}</textarea><div class="note-count">${x.issue_note.length}/${NOTE_MAX}</div></td></tr>`;
+    }).join('');
+    tfoot.innerHTML='';
+    $('#rowCount').textContent=`Editing all ${draft.length} municipalities`;
+    return;
+  }
+  const rows=sortedFiltered();
+  tbody.innerHTML=rows.length?rows.map(x=>`<tr class="${rowClass(x.issue_status)}"><th scope="row">${esc(x.municipality)}</th>${FIELDS.map(k=>numCell(x[k])).join('')}
+    <td class="col-status"><span class="badge s-${x.issue_status.toLowerCase()}">${esc(x.issue_status)}</span></td>
+    <td class="col-note">${x.issue_note?esc(x.issue_note):'<span class="faint">—</span>'}</td></tr>`).join('')
+    :`<tr><td colspan="${COLS.length}" style="text-align:center;padding:28px;color:var(--muted)">No municipalities match “${esc(searchEl.value.trim())}”.</td></tr>`;
+  const t=totals(rows), tagged=rows.filter(x=>x.issue_status!=='Normal').length, filtered=rows.length!==data.length;
+  tfoot.innerHTML=rows.length?`<tr><th scope="row">${filtered?`Total (${rows.length} shown)`:'Total'}</th>${FIELDS.map(k=>`<td>${fmt(t[k])}</td>`).join('')}<td class="col-status">${tagged} tagged</td><td></td></tr>`:'';
+  $('#rowCount').textContent=filtered?`Showing ${rows.length} of ${data.length} municipalities`:`${data.length} municipalities`;
+}
+
+// ---------- Editing ----------
+function validate(list){
+  const issues=[];
+  list.forEach((x,i)=>{
+    const vals={};
+    for(const k of FIELDS){
+      const raw=String(x[k]).trim(), v=Number(raw);
+      if(raw===''||!Number.isInteger(v)||v<0||v>99999) issues.push({i,k,msg:`${x.municipality}: ${NAMES[k]} must be a whole number from 0 to 99,999.`});
+      else vals[k]=v;
+    }
+    if(vals.td!==undefined&&vals.active!==undefined&&vals.td>vals.active) issues.push({i,k:'td',msg:`${x.municipality}: For TD Numbering (${vals.td}) cannot be more than Active (${vals.active}).`});
+  });
+  return issues;
+}
+function showValidation(issues){
+  const box=$('#validationBox');
+  if(!editing){box.hidden=true;return}
+  document.querySelectorAll('.edit-input.invalid').forEach(el=>el.classList.remove('invalid'));
+  for(const it of issues){const el=document.querySelector(`.edit-input[data-i="${it.i}"][data-k="${it.k}"]`);if(el)el.classList.add('invalid')}
+  box.hidden=false;
+  if(issues.length){
+    box.className='validation warn';
+    box.innerHTML=`<b>Please review ${issues.length===1?'1 value':issues.length+' values'}:</b><ul>${issues.slice(0,6).map(it=>`<li>${esc(it.msg)}</li>`).join('')}</ul>${issues.length>6?`…and ${issues.length-6} more.`:''}`;
+  }else{
+    box.className='validation ok';
+    const n=draft?changeCount():0;
+    box.textContent=n?`${n===1?'1 value':n+' values'} changed (highlighted). All values look valid. Click Save & Recalculate to apply your changes.`:'Make your changes, then click Save & Recalculate.';
+  }
+}
+function setEditing(on){
+  editing=on;
+  $('#editBtn').textContent=on?'Save & Recalculate':'Edit Municipality Data';
+  $('#cancelBtn').hidden=!on;
+  $('#editNote').hidden=!on;
+  for(const el of [searchEl,$('#saveFileBtn'),$('#saveFileBtn2'),$('#pickFileBtn'),$('#csvBtn'),$('#jsonBtn'),$('#importBtn'),$('#resetBtn')]) el.disabled=on;
+  document.querySelectorAll('#thead button').forEach(b=>b.disabled=on);
+}
+$('#editBtn').addEventListener('click',()=>{
+  if(!editing){
+    draft=clone(data); dirty=false;
+    const order=sortedFiltered().map(x=>data.indexOf(x));
+    searchEl.value='';
+    editOrder=[...order,...data.map((_,i)=>i).filter(i=>!order.includes(i))];
+    setEditing(true); renderTable(); showValidation([]);
+    document.querySelectorAll('textarea.edit-note-input').forEach(growNote);
+    const first=document.querySelector('.edit-input'); if(first) first.focus({preventScroll:true});
+    return;
+  }
+  const issues=validate(draft);
+  showValidation(issues);
+  if(issues.length){
+    toast(`Fix ${issues.length===1?'1 value':issues.length+' values'} before saving.`,true);
+    const el=document.querySelector('.edit-input.invalid'); if(el) el.focus();
+    return;
+  }
+  const changed=dirty;
+  data=draft.map(x=>canon({...x,...Object.fromEntries(FIELDS.map(k=>[k,Number(String(x[k]).trim())])),issue_status:STATUSES.includes(x.issue_status)?x.issue_status:'Normal',issue_note:cleanNote(x.issue_note)}));
+  draft=null; editOrder=null; dirty=false;
+  setEditing(false); showValidation([]);
+  if(changed) committed();
+  renderAll();
+  toast(changed?'Saved and recalculated':'No changes made');
+});
+$('#cancelBtn').addEventListener('click',()=>{
+  draft=null; editOrder=null; dirty=false;
+  setEditing(false); showValidation([]); renderTable();
+  toast('Changes discarded');
+});
+function onEditInput(e){
+  const el=e.target; if(!editing||!el.dataset||el.dataset.k===undefined) return;
+  draft[+el.dataset.i][el.dataset.k]=el.value; dirty=true;
+  if(el.dataset.k==='issue_status'){const tr=el.closest('tr');tr.classList.remove('row-watch','row-issue','row-critical');const c=rowClass(el.value);if(c)tr.classList.add(c)}
+  if(el.dataset.k==='issue_note'){growNote(el);const c=el.nextElementSibling;if(c)c.textContent=`${el.value.length}/${NOTE_MAX}`}
+  markCell(el);
+  dirty=changeCount()>0;
+  showValidation(validate(draft));
+}
+// ---------- Change highlighting ----------
+const EDIT_KEYS=[...FIELDS,'issue_status','issue_note'];
+function isChanged(i,k){
+  const o=data[i][k], v=draft[i][k];
+  if(k==='issue_note') return cleanNote(v)!==o;
+  if(k==='issue_status') return v!==o;
+  const raw=String(v).trim();
+  return !(raw!==''&&Number(raw)===o);
+}
+function changeCount(){let n=0;draft.forEach((_,i)=>{for(const k of EDIT_KEYS)if(isChanged(i,k))n++});return n}
+function wasText(i,k){
+  const o=data[i][k];
+  if(k==='issue_note') return o?(o.length>80?o.slice(0,80)+'…':o):'(empty)';
+  return typeof o==='number'?fmt(o):o;
+}
+function markCell(el){
+  const i=+el.dataset.i,k=el.dataset.k,ch=isChanged(i,k);
+  el.classList.toggle('changed',ch);
+  el.title=ch?'Was: '+wasText(i,k):'';
+  const td=el.closest('td'); if(td) td.classList.toggle('cell-changed',ch);
+  const tr=el.closest('tr'); if(tr) tr.classList.toggle('row-edited',!!tr.querySelector('.changed'));
+}
+function growNote(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,220)+'px'}
+$('#tbody').addEventListener('input',onEditInput);
+$('#tbody').addEventListener('change',onEditInput);
+window.addEventListener('beforeunload',e=>{if((editing&&dirty)||pendingWrites){e.preventDefault();e.returnValue=''}});
+
+// ---------- Saving into the file ----------
+// Chrome and Edge can write straight into the dashboard file once the user allows it.
+// Other browsers fall back to downloading a copy with the data inside.
+const FS_OK=typeof window.showSaveFilePicker==='function';
+const PAGE_NAME=(()=>{try{return decodeURIComponent(location.pathname.split('/').pop()||'')}catch{return ''}})()||'RPTAMS.html';
+let fileHandle=null, autoSave=false, diskConflict=null, lastWrite=null, pendingWrites=0, writeChain=Promise.resolve();
+
+const idb=(()=>{
+  let dbp;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('rptams-dashboard',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const run=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',mode);const q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return {get:k=>run('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>run('readwrite',s=>s.put(v,k)).catch(()=>{}),del:k=>run('readwrite',s=>s.delete(k)).catch(()=>{})};
+})();
+const HANDLE_KEY='handle:'+PAGE_NAME;
+
+function buildHtml(savedAt){
+  const payload={saved_at:savedAt,reporting_date:asOfInput.value||null,municipalities:data};
+  const json=JSON.stringify(payload,null,1).replace(/</g,'\\u003c');
+  const start=SOURCE.indexOf(EMBED_OPEN), end=start<0?-1:SOURCE.indexOf(EMBED_CLOSE,start);
+  if(start<0||end<0) throw new Error('could not build the file');
+  return SOURCE.slice(0,start)+EMBED_OPEN+json+SOURCE.slice(end);
+}
+function stampOnDisk(text){
+  const start=text.indexOf(EMBED_OPEN), end=start<0?-1:text.indexOf(EMBED_CLOSE,start);
+  if(start<0||end<0) return {ok:false};
+  try{const j=JSON.parse(text.slice(start+EMBED_OPEN.length,end));return {ok:true,saved_at:j&&typeof j.saved_at==='string'?j.saved_at:null}}catch{return {ok:false}}
+}
+// Make sure the file on disk still holds what this page loaded, so nothing newer gets overwritten.
+async function diskMatches(){
+  const r=stampOnDisk(await (await fileHandle.getFile()).text());
+  if(r.ok&&r.saved_at===FILE_BASE){diskConflict=null;return true}
+  diskConflict=r.ok?(r.saved_at||'unknown'):'other';
+  autoSave=false; renderDataState();
+  return false;
+}
+function writeToDisk(force){
+  if(!fileHandle) return Promise.resolve(false);
+  pendingWrites++; renderDataState();
+  writeChain=writeChain.then(async()=>{
+    if(!force&&!(await diskMatches())){toast(`Auto-save paused: ${fileHandle.name} was changed somewhere else.`,true);return false}
+    const t=new Date().toISOString();
+    const w=await fileHandle.createWritable(); await w.write(buildHtml(t)); await w.close();
+    EMBED={saved_at:t,reporting_date:asOfInput.value||null,data:clone(data)};
+    FILE_DATA=EMBED.data; FILE_BASE=t; lastWrite=t; diskConflict=null;
+    persist();
+    return true;
+  }).catch(e=>{autoSave=false;toast(`Could not save into the file (${e&&e.message||e}). Your changes are kept in this browser.`,true);return false})
+    .finally(()=>{pendingWrites--;renderDataState()});
+  return writeChain;
+}
+function committed(){persist();if(autoSave)writeToDisk()}
+
+async function chooseFile(){
+  const h=await window.showSaveFilePicker({suggestedName:PAGE_NAME,types:[{description:'RPTAMS dashboard',accept:{'text/html':['.html','.htm']}}]});
+  fileHandle=h; idb.set(HANDLE_KEY,h); autoSave=true; diskConflict=null;
+  if(await writeToDisk(true)) toast(`Saved into ${h.name}. From now on, changes save into this file automatically.`);
+}
+function downloadCopy(){
+  try{
+    const name=`RPTAMS_${stamp()}.html`;
+    download(name,'text/html;charset=utf-8',buildHtml(new Date().toISOString()));
+    toast(`Downloaded ${name} with your data inside. Open that file from now on.`);
+  }catch{toast('Could not build the file. Use Export JSON instead.',true)}
+}
+async function saveClick(){
+  if(!FS_OK){downloadCopy();return}
+  try{
+    if(fileHandle&&autoSave){if(await writeToDisk())toast(`Saved into ${fileHandle.name}`);return}
+    if(fileHandle&&!diskConflict){
+      // Reconnect to the file used last time (the browser asks once per session).
+      const p=await fileHandle.requestPermission({mode:'readwrite'});
+      if(p!=='granted'){toast('Permission was not given, so nothing was saved.',true);return}
+      if(!(await diskMatches())){toast(`${fileHandle.name} has different data than this page. Nothing was overwritten.`,true);return}
+      autoSave=true;
+      if(isSaved()){renderDataState();toast(`Auto-save is on for ${fileHandle.name}`)}
+      else if(await writeToDisk()) toast(`Saved into ${fileHandle.name}. Auto-save is on.`);
+      return;
+    }
+    await chooseFile();
+  }catch(e){
+    if(e&&e.name==='AbortError') return;
+    toast(`Could not save into the file (${e&&e.message||e}).`,true);
+  }
+}
+async function initDiskSave(){
+  renderSaveUi();
+  if(!FS_OK) return;
+  const h=await idb.get(HANDLE_KEY);
+  if(!h||typeof h.queryPermission!=='function') return;
+  fileHandle=h;
+  try{
+    if(await h.queryPermission({mode:'readwrite'})==='granted'&&await diskMatches()){
+      autoSave=true;
+      if(!isSaved()) await writeToDisk();
+    }
+  }catch{}
+  renderDataState();
+}
+
+// ---------- Saved-data banner & reset ----------
+const isSaved=()=>isFileData()&&(!EMBED||(asOfInput.value||null)===(EMBED.reporting_date||null));
+const resetLabel=()=>EMBED?'Discard unsaved changes':'Reset to original data';
+function renderSaveUi(){
+  const b=$('#saveFileBtn');
+  const label=!FS_OK?'Save to file':autoSave?'Save now':fileHandle&&!diskConflict?'Turn on auto-save':'Save to file';
+  b.lastChild.textContent=label;
+  b.title=!FS_OK?'Download a copy of this dashboard with your data inside it'
+    :autoSave?`Changes save into ${fileHandle.name} automatically`
+    :fileHandle&&!diskConflict?`Allow saving into ${fileHandle.name} again (asked once per session)`
+    :'Choose the dashboard file to save into; after that, changes save into it automatically';
+  $('#saveFileBtn2').textContent=label;
+}
+function renderDataState(){
+  renderSaveUi();
+  const box=$('#dataState'), txt=$('#dataStateText'), unsaved=!isSaved(), name=fileHandle&&fileHandle.name;
+  let state='', msg='', showSave=false, showReset=false, showPick=false;
+  if(FS_OK&&diskConflict){
+    state='warn'; showPick=true;
+    msg=diskConflict==='other'
+      ?`${name} doesn't look like the file this page was opened from, so auto-save is paused and nothing was overwritten. Pick the file to save into.`
+      :`${name} on your computer has newer data (saved ${diskConflict==='unknown'?'elsewhere':dateTime(diskConflict)}) than this page. Auto-save is paused so nothing is lost. Close this page and open the file again, or pick a file to save into.`;
+  }else if(FS_OK&&autoSave){
+    state='ok';
+    msg=pendingWrites||unsaved?`Saving into ${name}…`:`Auto-save is on. Changes save straight into ${name}${lastWrite?` (last saved ${dateTime(lastWrite)})`:''}.`;
+  }else if(unsaved){
+    showSave=true; showReset=!isFileData();
+    msg=FS_OK&&fileHandle
+      ?`Your changes are not in ${name} yet${savedAt?` (kept in this browser, last saved ${dateTime(savedAt)})`:''}. Click Turn on auto-save to save them into the file.`
+      :FS_OK
+      ?`Your changes are kept in this browser only${savedAt?` (last saved ${dateTime(savedAt)})`:''}. Click Save to file and choose this dashboard file, and from then on changes save into it automatically.`
+      :`Your changes are kept in this browser only${savedAt?` (last saved ${dateTime(savedAt)})`:''}. Click Save to file to download a copy with your data inside.`;
+  }else if(FS_OK&&fileHandle){
+    showSave=true;
+    msg=`Showing data saved in this file${EMBED&&EMBED.saved_at?` on ${dateTime(EMBED.saved_at)}`:''}. Auto-save is off until you click Turn on auto-save.`;
+  }else if(EMBED){
+    msg=`Showing data saved in this file${EMBED.saved_at?` on ${dateTime(EMBED.saved_at)}`:''}.`;
+  }
+  box.hidden=!msg; box.className='data-state'+(state?' '+state:'');
+  txt.textContent=msg;
+  $('#saveFileBtn2').hidden=!showSave; $('#resetBtn').hidden=!showReset; $('#pickFileBtn').hidden=!showPick;
+  if(!resetArmed) $('#resetBtn').textContent=resetLabel();
+}
+let resetArmed=false,resetTimer;
+const resetBtn=$('#resetBtn');
+function disarmReset(){resetArmed=false;clearTimeout(resetTimer);resetBtn.classList.remove('armed');resetBtn.textContent=resetLabel()}
+resetBtn.addEventListener('click',()=>{
+  if(!resetArmed){resetArmed=true;resetBtn.classList.add('armed');resetBtn.textContent='Click again to discard all edits';resetTimer=setTimeout(disarmReset,4000);return}
+  disarmReset();
+  data=clone(FILE_DATA); persist(); renderAll(); toast(EMBED?'Back to the data saved in this file':'Original data restored');
+});
+$('#saveFileBtn').addEventListener('click',saveClick);
+$('#saveFileBtn2').addEventListener('click',saveClick);
+$('#pickFileBtn').addEventListener('click',()=>chooseFile().catch(e=>{if(!e||e.name!=='AbortError')toast(`Could not save into the file (${e&&e.message||e}).`,true)}));
+
+// ---------- Export / import ----------
+function stamp(){return asOfInput.value||new Date().toISOString().slice(0,10)}
+function download(name,type,text){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('#csvBtn').addEventListener('click',()=>{
+  const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const head=['Municipality',...FIELDS.map(k=>NAMES[k]),'System Status','Issue / Note'];
+  const lines=[head,...data.map(x=>[x.municipality,...FIELDS.map(k=>x[k]),x.issue_status,x.issue_note])].map(r=>r.map(cell).join(','));
+  download(`rptams_municipality_data_${stamp()}.csv`,'text/csv;charset=utf-8','﻿'+lines.join('\r\n'));
+});
+$('#jsonBtn').addEventListener('click',()=>download(`rptams_municipality_data_${stamp()}.json`,'application/json',JSON.stringify({reporting_date:asOfInput.value||null,exported_at:new Date().toISOString(),municipalities:data},null,2)));
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  const text=await file.text();
+  let parsed;
+  if(/\.html?$/i.test(file.name)||/^\s*<(!doctype|html)/i.test(text)){
+    // A dashboard file saved with "Save to file": read the data stored inside it.
+    const start=text.indexOf(EMBED_OPEN), end=start<0?-1:text.indexOf(EMBED_CLOSE,start);
+    try{parsed=start<0||end<0?null:JSON.parse(text.slice(start+EMBED_OPEN.length,end))}catch{parsed=null}
+    if(!parsed){toast('That dashboard file has no saved data. Open it and use Export JSON instead.',true);return}
+  }else{
+    try{parsed=JSON.parse(text)}catch{toast('That file is not valid JSON.',true);return}
+  }
+  // Accepts the current format {reporting_date, municipalities:[...]} and older exports (a plain list).
+  let list=parsed, fileDate=null;
+  if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){list=parsed.municipalities??parsed.data;fileDate=parsed.reporting_date??null}
+  const r=normalize(list,data);
+  if(fileDate!==null&&fileDate!==''&&!validDate(fileDate)) r.errors.push(`Reporting date “${String(fileDate)}” is not a valid date (expected YYYY-MM-DD).`);
+  if(r.errors.length){
+    toast(`Import stopped: ${r.errors.length} problem${r.errors.length>1?'s':''} found.`,true);
+    const box=$('#validationBox'); box.hidden=false; box.className='validation warn';
+    box.innerHTML=`<b>Nothing was imported. Problems in ${esc(file.name)}:</b><ul>${r.errors.slice(0,6).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${r.errors.length>6?`…and ${r.errors.length-6} more.`:''}`;
+    return;
+  }
+  $('#validationBox').hidden=true;
+  data=r.data;
+  let dateMsg;
+  if(fileDate){asOfInput.value=fileDate;store.set(KEYS.asOf,fileDate);renderAsOf();dateMsg=` · reporting date set to ${longDate(fileDate)}`}
+  else dateMsg=' · file has no reporting date, current date kept';
+  committed();
+  renderAll();
+  toast(`Imported ${r.matched} municipalities`+(r.missing?` (${r.missing} not in file, left unchanged)`:'')+dateMsg);
+});
+
+// ---------- Render ----------
+function renderAll(){renderCards();renderFindings();renderControls();renderChart();renderTable();renderDataState()}
+loadSaved();
+// Reporting date: the file's own date unless browser edits for this file are being shown.
+if(EMBED&&!fromBrowser&&EMBED.reporting_date&&!store.get(KEYS.asOf)){asOfInput.value=EMBED.reporting_date;store.set(KEYS.asOf,EMBED.reporting_date)}
+else asOfInput.value=store.get(KEYS.asOf)||(EMBED&&EMBED.reporting_date)||'';
+$('#muniCount').textContent=data.length;
+renderAsOf();
+renderAll();
+if(embedProblem) toast('The data saved in this file could not be read, so the original data is shown.',true);
+initDiskSave();
+})();
+</script></body></html>

@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="color-scheme" content="light"/>
+<title>Tax Declaration Digitization · Ilocos Sur</title>
+<script src="../shared/firebase-config.js"></script>
+<script src="../shared/sync.js" data-doc="td-scan" data-prefixes="pao-digitization-v1:td-scan:"></script>
+<style>
+  :root{
+    --navy:#123c73; --navy-2:#0b2d57; --cyan:#22b8cf;
+    --bg:#eef3f8; --card:#fff; --text:#1e2a36; --muted:#5f6f82;
+    --line:#e2e9f0; --line-2:#cfdae5;
+    --green:#2f9e44; --green-ink:#237a35; --green-bg:#eaf7ee; --green-line:#bfe7c8;
+    --blue:#2f6fed;  --blue-bg:#eaf0ff;  --blue-line:#c6d6ff;
+    --amber:#d99a00; --amber-ink:#8a6000; --amber-bg:#fff5d8; --amber-line:#f2d888;
+    --purple:#8757d5; --purple-ink:#6f43bd; --purple-bg:#f1eaff; --purple-line:#dac8ff;
+    --red:#d64045; --red-ink:#bf3036; --red-bg:#ffe9ea; --red-line:#ffc4c6;
+    --gray:#667085; --gray-bg:#eef1f4; --gray-line:#d5dbe3;
+    --shadow:0 10px 30px rgba(27,55,90,.07);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%;background:var(--bg)}
+  body{
+    margin:0; min-height:100vh;
+    font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color:var(--text); -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(circle at 8% 0%,rgba(34,184,207,.10),transparent 30%),
+      linear-gradient(180deg,#f6f9fc 0,var(--bg) 600px) no-repeat,var(--bg);
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  .page{max-width:1440px;margin:24px auto;padding:0 18px 32px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative; overflow:hidden; color:#fff;
+    background:linear-gradient(135deg,var(--navy-2),var(--navy));
+    border-radius:22px; padding:28px 32px 24px;
+    box-shadow:0 16px 40px rgba(17,51,88,.16);
+  }
+  .hero::after{content:"";position:absolute;right:-55px;top:-90px;width:290px;height:290px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .hero::before{content:"";position:absolute;right:120px;bottom:-80px;width:190px;height:190px;border-radius:50%;background:rgba(34,184,207,.16)}
+  .hero > *{position:relative;z-index:1}
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.10);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  h1{margin:12px 0 6px;font-size:clamp(28px,3.6vw,42px);line-height:1.1;letter-spacing:-.02em}
+  .subtitle{margin:0;color:#cfe0f3;font-size:15px}
+  .hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  .progress{margin-top:22px;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+  .progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:14px;color:#d9e7f6}
+  .progress-head strong{color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
+  .progress-pct{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .progress-pct small{font-size:13px;font-weight:600;color:#b9cde3;margin-left:6px;letter-spacing:0}
+  .progress-bar{display:flex;gap:2px;height:12px;margin-top:10px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.15)}
+  .progress-bar span{flex:1 1 0;min-width:4px;background:var(--c)}
+  .meta{margin-top:10px;font-size:12px;color:#b9cde3}
+
+  /* ---------- Buttons & inputs ---------- */
+  .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:#fff;color:var(--navy);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+  .btn:hover{background:#f3f7fb}
+  .btn svg{width:15px;height:15px;flex:none}
+  .btn:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .btn-ghost{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.24);color:#fff}
+  .btn-ghost:hover{background:rgba(255,255,255,.18)}
+  .btn-ghost:focus-visible{outline-color:var(--cyan)}
+  .btn-quiet{height:32px;padding:0 12px;font-size:12px;color:var(--muted)}
+  .btn-quiet.armed{background:var(--red-bg);border-color:var(--red-line);color:var(--red-ink)}
+
+  .search{position:relative}
+  .search svg{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .search input{height:36px;width:250px;max-width:100%;padding:0 10px 0 33px;border:1px solid var(--line-2);border-radius:10px;background:#fff;font-size:13px}
+  .select{height:36px;padding:0 32px 0 11px;border:1px solid var(--line-2);border-radius:10px;font-size:13px;cursor:pointer;appearance:none;-webkit-appearance:none;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235f6f82' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+  .search input:focus,.select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(18,60,115,.12)}
+
+  /* ---------- Panels ---------- */
+  .panel{margin-top:18px;background:var(--card);border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,#fbfdff)}
+  .panel-head h2,.chart-head h2{margin:0;font-size:19px;color:var(--navy)}
+  .panel-head p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  /* ---------- Status badges ---------- */
+  .badge{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 10px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:11.5px;line-height:1.3;white-space:nowrap}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+  .complete{color:var(--green-ink);background:var(--green-bg);border-color:var(--green-line)}
+  .incomplete{color:var(--blue);background:var(--blue-bg);border-color:var(--blue-line)}
+  .ongoing{color:var(--amber-ink);background:var(--amber-bg);border-color:var(--amber-line)}
+  .partial{color:var(--purple-ink);background:var(--purple-bg);border-color:var(--purple-line)}
+  .not-started{color:var(--red-ink);background:var(--red-bg);border-color:var(--red-line)}
+  .na{color:var(--gray);background:var(--gray-bg);border-color:var(--gray-line)}
+  .status-trigger{cursor:pointer;transition:box-shadow .15s,filter .15s}
+  .status-trigger::after{content:"";width:5px;height:5px;margin-left:1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);opacity:.75;flex:none}
+  .status-trigger:hover{filter:brightness(.97);box-shadow:0 1px 3px rgba(20,40,70,.12)}
+  .status-trigger:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+
+  #status-menu{position:fixed;z-index:50;min-width:170px;max-width:calc(100vw - 16px);overflow:auto;padding:5px;border:1px solid var(--line-2);border-radius:12px;background:#fff;color:#182b40;box-shadow:0 12px 32px rgba(25,50,78,.18)}
+  #status-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;border-radius:7px;padding:8px 10px;background:#fff;color:#182b40;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+  #status-menu button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
+  #status-menu button[aria-checked=true]{font-weight:700}
+  #status-menu button[aria-checked=true]::after{content:"✓";margin-left:auto;color:var(--navy);font-weight:700}
+  #status-menu button:hover,#status-menu button:focus{outline:none;background:#e9f1fa;color:#133f70}
+
+  /* ---------- Overview chart ---------- */
+  .chart-panel{padding:20px 22px 18px;break-inside:avoid}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+  .chart-head span{color:var(--muted);font-size:12.5px}
+  .chart-body{display:grid;align-items:center;grid-template-columns:minmax(140px,200px) minmax(0,1fr);gap:clamp(18px,3vw,44px)}
+  .pie-wrap{position:relative;width:200px;max-width:100%;aspect-ratio:1}
+  #status-pie{display:block;width:100%;height:100%;overflow:visible}
+  #status-pie [data-status]{cursor:pointer;stroke:#fff;stroke-width:.018;transition:opacity .15s,transform .15s}
+  #status-pie.focused [data-status]{opacity:.35}
+  #status-pie [data-status].active{opacity:1;transform:scale(1.055)}
+  .pie-center{position:absolute;inset:23%;display:grid;align-content:center;justify-items:center;gap:1px;pointer-events:none;border-radius:50%;background:#fff;color:var(--navy);text-align:center}
+  .pie-center strong{font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}
+  .pie-center span{font-size:11.5px;font-weight:700}
+  .pie-center small{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  #chart-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,28px)}
+  #chart-legend ul{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+  #chart-legend button{display:flex;align-items:center;gap:9px;width:100%;border:1px solid transparent;border-radius:10px;padding:10px 14px;background:#fff;color:#233549;font-size:13px;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+  #chart-legend button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--slice);flex:none}
+  #chart-legend button:hover,#chart-legend button.active{background:#f0f5fa;border-color:#bfcede}
+  #chart-legend button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--navy)}
+  #chart-legend button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  #chart-legend strong{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:9px;margin-left:auto;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #chart-legend strong small{min-width:5ch;text-align:right;font-size:12px;font-weight:500;color:var(--muted)}
+  #other-statuses li+li{border-top:1px solid var(--line)}
+
+  #featured-statuses button{height:100%;font-size:clamp(16px,1.4vw,20px);line-height:1.3;font-weight:600}
+  #featured-statuses button strong{font-size:clamp(22px,2vw,30px)}
+  #featured-statuses button strong small{font-size:clamp(14px,1.2vw,17px);min-width:0}
+  #chart-legend button[data-status="Complete"]{background:#206b3d;border-color:#206b3d;color:#fff}
+  #chart-legend button[data-status="Complete"]:hover{background:#1b5c34}
+  #chart-legend button[data-status="Complete"] small{color:#cfeedd}
+  #chart-legend button[data-status="Complete"]::before{display:none}
+  #chart-legend button[data-status="Ongoing Scan"]{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-content:center;row-gap:6px;border-color:#d8e0e8}
+  .ongoing-names{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:5px;font-size:clamp(13px,1.05vw,15px);font-weight:500;line-height:1.45;color:#475569}
+  .ongoing-names span{border-radius:6px;padding:2px 8px;background:var(--amber-bg);color:var(--amber-ink);border:1px solid var(--amber-line)}
+  .ongoing-names em{font-style:normal;color:var(--muted)}
+  .chart-hint{margin:14px 0 0;color:var(--muted);font-size:12px;text-align:right}
+
+  /* ---------- Municipality tables ---------- */
+  .filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px;padding:14px 22px 0;font-size:12.5px;color:var(--muted)}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 3px 2px 10px;border-radius:999px;background:#eef3f9;border:1px solid var(--line-2);color:var(--navy);font-weight:600}
+  .chip button{display:grid;place-items:center;width:20px;height:20px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;font-size:14px;line-height:1}
+  .chip button:hover{background:rgba(18,60,115,.12)}
+  .link{border:0;background:none;padding:0;color:var(--blue);font-size:12.5px;font-weight:600;cursor:pointer}
+  .link:hover{text-decoration:underline}
+
+  .table-wrap{padding:12px 14px 16px}
+  .municipality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .municipality-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;font-size:12.5px}
+  .municipality-table col.c-index{width:11%}
+  .municipality-table col.c-muni{width:29%}
+  .municipality-table col.c-soft{width:25%}
+  .municipality-table thead th{background:var(--navy);color:#fff;padding:10px;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .municipality-table thead th:first-child{text-align:center}
+  .municipality-table td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle;background:#fff}
+  .municipality-table tbody tr:last-child td{border-bottom:0}
+  .municipality-table tbody tr:nth-child(even) td{background:#fafcfe}
+  .municipality-table tbody tr:hover td{background:#f3f8fd}
+  td.index{text-align:center;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+  td.muni{font-weight:700;overflow-wrap:anywhere}
+  tr.edited td.muni::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--cyan);vertical-align:middle}
+  .remarks textarea{display:block;width:100%;min-height:28px;margin:0;padding:4px 7px;border:1px solid transparent;border-radius:7px;background:transparent;color:#334356;font-size:12px;line-height:1.4;resize:none;overflow:hidden;transition:border-color .15s,background .15s,box-shadow .15s}
+  .remarks textarea:hover{border-color:var(--line-2);background:#fff}
+  .remarks textarea:focus{outline:none;border-color:var(--navy);background:#fff;box-shadow:0 0 0 3px rgba(18,60,115,.12)}
+  .remarks textarea::placeholder{color:#9aa8b8;font-style:italic}
+  .printed,.print-only{display:none}
+  .empty{margin:4px 0;padding:36px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-2);border-radius:14px}
+
+  .footer-note{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 22px 18px;color:var(--muted);font-size:12px}
+  .footer-note .key{display:inline-flex;align-items:center;gap:6px}
+  .footer-note .key::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cyan)}
+
+  #notice{position:fixed;left:50%;bottom:22px;z-index:60;width:max-content;max-width:calc(100vw - 32px);text-align:center;padding:9px 16px;border-radius:14px;background:var(--navy-2);color:#fff;font-size:13px;font-weight:600;box-shadow:0 10px 26px rgba(11,45,87,.25);opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .2s;pointer-events:none}
+  #notice.show{opacity:1;transform:translate(-50%,0)}
+  #notice.error{background:var(--red-ink)}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1100px){.municipality-grid{grid-template-columns:1fr}}
+  @media (max-width:700px){
+    .chart-body{grid-template-columns:1fr}
+    .pie-wrap{justify-self:center}
+    .chart-hint{text-align:left}
+  }
+  @media (max-width:640px){
+    .page{padding:0 10px 18px;margin-top:10px}
+    .hero{padding:22px 18px 18px}
+    .panel-head{align-items:stretch;flex-direction:column}
+    .toolbar{width:100%;flex-direction:column;align-items:stretch}
+    .search input,.select{width:100%}
+  }
+  @media (max-width:480px){
+    #chart-legend{grid-template-columns:1fr}
+    .table-wrap{padding:10px 8px 14px}
+    .municipality-table td,.municipality-table thead th{padding:6px 5px}
+    .municipality-table col.c-index{width:9%}
+    .municipality-table col.c-muni{width:27%}
+    .municipality-table col.c-soft{width:29%}
+    td.index{font-size:11px}
+    .remarks textarea{padding:3px 4px;font-size:11.5px}
+    .badge{padding:4px 7px;font-size:10.5px}
+    .badge::before{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+  /* ---------- Print ---------- */
+  @media print{
+    @page{margin:10mm}
+    body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .page{max-width:none;margin:0;padding:0}
+    .hero,.panel{box-shadow:none}
+    .hero{border-radius:14px;padding:18px 22px}
+    .panel{margin-top:10px;border-radius:14px}
+    .hero-actions,.toolbar,.panel-head p,.chart-hint,#notice,#status-menu,.chip button,.filter-bar .link,#btn-reset{display:none!important}
+    .print-only{display:inline}
+    .status-trigger::after{display:none}
+    .remarks textarea{display:none}
+    .remarks .printed{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+    .municipality-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .municipality-table{font-size:9.5px}
+    .municipality-table td{padding:4px 6px}
+    .municipality-table thead th{padding:6px;font-size:8px}
+    .badge{font-size:8.5px;padding:2px 6px}
+    tr{break-inside:avoid}
+    .chart-body{grid-template-columns:150px minmax(0,1fr)}
+    .pie-wrap{width:150px}
+    .pie-center small{display:none}
+    .pie-center strong{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="eyebrow">Provincial Assessor's Office • Ilocos Sur</div>
+        <h1>Tax Declaration Digitization</h1>
+        <p class="subtitle">Soft-copy status of tax declaration records, by municipality.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-ghost" id="btn-import" type="button" title="Load statuses and remarks from a CSV exported from this page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          Import CSV
+        </button>
+        <input type="file" id="import-file" accept=".csv,text/csv" hidden/>
+        <button class="btn btn-ghost" id="btn-export" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          Export CSV
+        </button>
+        <button class="btn btn-ghost" id="btn-print" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+          Print
+        </button>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="progress-head">
+        <span><strong id="hero-complete">–</strong> of <strong id="hero-total">–</strong> municipalities complete</span>
+        <span class="progress-pct" id="hero-pct">–</span>
+      </div>
+      <div class="progress-bar" id="progress-bar" role="img"></div>
+      <div class="meta"><span id="last-edited"></span><span class="print-only" id="print-date"></span></div>
+    </div>
+  </header>
+
+  <section class="panel chart-panel" aria-labelledby="chart-title">
+    <div class="chart-head">
+      <h2 id="chart-title">Status Overview</h2>
+      <span id="chart-total"></span>
+    </div>
+    <div class="chart-body">
+      <div class="pie-wrap">
+        <svg id="status-pie" viewBox="-1.09 -1.09 2.18 2.18" role="img" aria-labelledby="chart-title" aria-describedby="chart-legend"></svg>
+        <div class="pie-center" aria-hidden="true"><strong id="pie-count"></strong><span id="pie-label"></span><small id="pie-share"></small></div>
+      </div>
+      <div>
+        <div id="chart-legend">
+          <ul id="featured-statuses" aria-label="Featured statuses"></ul>
+          <ul id="other-statuses" aria-label="Other statuses"></ul>
+        </div>
+        <p class="chart-hint">Click a status to filter the municipality list.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="list-title">Municipalities</h2>
+        <p>Click a status to change it, or click a remark to edit it. Changes are saved in this browser.</p>
+      </div>
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Search municipality or remark" aria-label="Search municipalities and remarks" autocomplete="off"/>
+        </label>
+        <select class="select" id="status-filter" aria-label="Filter by status"></select>
+      </div>
+    </div>
+    <div class="filter-bar" id="filter-bar" aria-live="polite"></div>
+    <div class="table-wrap">
+      <div class="municipality-grid" id="grid"></div>
+      <div class="empty" id="empty" hidden>No municipalities match your filters.</div>
+    </div>
+    <div class="footer-note">
+      <span>Provincial Assessor's Office • Ilocos Sur</span>
+      <span class="key" id="edited-key" hidden>Edited in this browser</span>
+      <button class="btn btn-quiet" id="btn-reset" type="button" hidden></button>
+    </div>
+  </section>
+  <noscript><p style="text-align:center;color:#5f6f82">This page needs JavaScript to show the status list.</p></noscript>
+</div>
+<div id="notice" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const STATUSES = ['Complete', 'Ongoing Scan', 'Partial', 'Incomplete', 'Not Started', 'N/A'];
+  const STYLE = {Complete:'complete', 'Ongoing Scan':'ongoing', Partial:'partial', Incomplete:'incomplete', 'Not Started':'not-started', 'N/A':'na'};
+  const COLOR = {Complete:'#2f9e44', 'Ongoing Scan':'#d99a00', Partial:'#8757d5', Incomplete:'#2f6fed', 'Not Started':'#d64045', 'N/A':'#667085'};
+
+  // Baseline data: [index, municipality, soft-copy status, remarks]
+  const DATA = [
+    ['01','Alilem','N/A','To be Scanned'],
+    ['02','Banayoyo','Complete','GR - 2014, 2009, 2003'],
+    ['03','Bantay','Complete','GR - 2009 TD'],
+    ['04','Burgos','Complete','GR - 2014, TD FAAS'],
+    ['05','Cabugao','Complete','GR - 2014 TD'],
+    ['07','Caoayan','Complete','GR - 2014 to 1954'],
+    ['08','Cervantes','Complete','GR - 2014 TD'],
+    ['09','Galimuyod','Complete','GR - 2014 TD'],
+    ['10','Gregorio del Pilar','Complete','GR - 2014 TD'],
+    ['11','Lidlidda','Complete','GR - 2014 TD'],
+    ['12','Magsingal','Complete','GR - 2014 TD'],
+    ['13','Nagbukel','Complete','GR - 2014 TD'],
+    ['14','Narvacan','Not Started','To be Scanned'],
+    ['15','Quirino','Partial','GR - 2014 AR'],
+    ['16','Salcedo','Complete','GR - 2014 TD FAAS AR MAP NOTICE'],
+    ['17','San Emilio','Complete','GR - 2014 AR'],
+    ['18','San Esteban','Complete','GR - 2014 TD'],
+    ['19','San Ildefonso','Partial','GR - 2014 TD'],
+    ['20','San Juan','Ongoing Scan','GR - 2014 TD / ONGOING SCAN'],
+    ['21','San Vicente','Partial','GR - 2014 TD FAAS'],
+    ['22','Santa','Complete','GR - 2014 TD'],
+    ['23','Santa Catalina','Complete','GR - 2014 TD'],
+    ['24','Santa Cruz','Ongoing Scan','GR - 2014 TD AR / ONGOING SCAN'],
+    ['25','Santa Lucia','Complete','GR - 2014 TD'],
+    ['26','Santa Maria','Partial','GR - 2014, 2009 TD'],
+    ['27','Santiago','Complete','GR - 2014 TD FAAS NOTICE'],
+    ['28','Santo Domingo','Complete','GR - 2014 TD'],
+    ['29','Sigay','Complete','GR - 2014 TD'],
+    ['30','Sinait','Incomplete','GR - 2014 TD FAAS'],
+    ['31','Sugpon','Complete','GR - 2014 TD'],
+    ['32','Suyo','Complete','GR - 2014 TD'],
+    ['33','Tagudin','Complete','GR - 2014 TD / ONGOING']
+  ];
+
+  // Same storage key scheme as the previous version, so existing saved edits still load.
+  const KEY = 'pao-digitization-v1:td-scan:' + (document.body.dataset.edition || 'original');
+  const META_KEY = KEY + '::meta';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = s => document.querySelector(s);
+  const svg = $('#status-pie');
+  const grid = $('#grid');
+  const searchInput = $('#search');
+  const statusSelect = $('#status-filter');
+  const btnReset = $('#btn-reset');
+
+  let filterStatus = null, hoverStatus = null, query = '', lastCounts = {};
+
+  const store = {
+    get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return undefined; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+    del(k){ try { localStorage.removeItem(k); } catch {} }
+  };
+
+  // ---------- Toast ----------
+  const notice = $('#notice');
+  let noticeTimer;
+  function notify(msg, isError){
+    notice.textContent = msg;
+    notice.classList.toggle('error', !!isError);
+    notice.classList.add('show');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.classList.remove('show'), isError ? 6000 : 3000);
+  }
+
+  const pct = n => (Math.round(1000 * n / rows.length) / 10) + '%';
+  const isEdited = r => r.status !== r.defaults.status || r.note !== r.defaults.note;
+  function autosize(t){
+    if (!t.isConnected) return;
+    t.style.height = 'auto';
+    t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px';
+  }
+
+  // ---------- Rows ----------
+  let loadFailed = false;
+  const rows = DATA.map(([index, name, status, note]) => {
+    const rec = {index, name, status, note, defaults:{status, note}, storageKey: KEY + ':' + name};
+    const saved = store.get(rec.storageKey);
+    if (saved === undefined) loadFailed = true;
+    if (saved && Object.hasOwn(STYLE, saved.status) && typeof saved.note === 'string') {
+      rec.status = saved.status;
+      rec.note = saved.note;
+    }
+    buildRow(rec);
+    return rec;
+  });
+  if (loadFailed) notify('Saved edits could not be loaded.', true);
+
+  function buildRow(rec){
+    const tr = document.createElement('tr');
+    const tdIndex = document.createElement('td'); tdIndex.className = 'index'; tdIndex.textContent = rec.index;
+    const tdName = document.createElement('td'); tdName.className = 'muni'; tdName.textContent = rec.name;
+    const tdSoft = document.createElement('td'); tdSoft.className = 'softcopy';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-controls', 'status-menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', () => openMenu(rec));
+    trigger.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(rec); }
+    });
+    tdSoft.append(trigger);
+    const tdRemarks = document.createElement('td'); tdRemarks.className = 'remarks';
+    const field = document.createElement('textarea');
+    field.rows = 1;
+    field.placeholder = 'Add a remark…';
+    field.setAttribute('aria-label', rec.name + ' remarks');
+    const printed = document.createElement('span'); printed.className = 'printed';
+    field.addEventListener('input', () => {
+      rec.note = field.value;
+      printed.textContent = field.value;
+      autosize(field);
+      persist(rec, true);
+    });
+    tdRemarks.append(printed, field);
+    tr.append(tdIndex, tdName, tdSoft, tdRemarks);
+    Object.assign(rec, {tr, tdName, trigger, field, printed});
+    paintRow(rec);
+  }
+
+  function paintRow(rec){
+    rec.trigger.className = 'status-trigger badge ' + STYLE[rec.status];
+    rec.trigger.textContent = rec.status;
+    rec.trigger.setAttribute('aria-label', rec.name + ' soft-copy status: ' + rec.status + '. Change status');
+    if (rec.field.value !== rec.note) rec.field.value = rec.note;
+    rec.printed.textContent = rec.note;
+    markEdited(rec);
+  }
+  function markEdited(rec){
+    const edited = isEdited(rec);
+    rec.tr.classList.toggle('edited', edited);
+    if (edited) rec.tdName.title = 'Edited in this browser'; else rec.tdName.removeAttribute('title');
+  }
+
+  let savedToastTimer;
+  function persist(rec, quiet){
+    const ok = isEdited(rec)
+      ? store.set(rec.storageKey, {status: rec.status, note: rec.note})
+      : (store.del(rec.storageKey), true);
+    if (!ok) { notify('Your browser could not save this edit.', true); return; }
+    store.set(META_KEY, {updated: new Date().toISOString()});
+    markEdited(rec);
+    renderMeta();
+    renderResetBtn();
+    clearTimeout(savedToastTimer);
+    savedToastTimer = setTimeout(() => notify('Saved'), quiet ? 700 : 0);
+  }
+
+  // ---------- Status menu ----------
+  const menu = document.createElement('div');
+  menu.id = 'status-menu';
+  menu.setAttribute('role', 'menu');
+  menu.hidden = true;
+  document.body.append(menu);
+  let openRec = null;
+
+  function closeMenu(restoreFocus){
+    if (menu.hidden) return;
+    const rec = openRec;
+    menu.hidden = true;
+    openRec = null;
+    rec.trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && rec.trigger.isConnected) rec.trigger.focus();
+  }
+  function placeMenu(){
+    if (menu.hidden) return;
+    const rect = openRec.trigger.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > innerHeight) return closeMenu(false);
+    menu.style.maxHeight = (innerHeight - 16) + 'px';
+    menu.style.left = Math.max(8, Math.min(rect.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+    const h = menu.offsetHeight;
+    const top = rect.bottom + h + 12 <= innerHeight ? rect.bottom + 4 : rect.top - h - 4;
+    menu.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+  }
+  function openMenu(rec){
+    if (!menu.hidden && openRec === rec) return closeMenu(true);
+    closeMenu(false);
+    openRec = rec;
+    rec.trigger.setAttribute('aria-expanded', 'true');
+    menu.setAttribute('aria-label', rec.name + ' soft-copy status');
+    menu.replaceChildren(...STATUSES.map(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', String(s === rec.status));
+      b.style.setProperty('--dot', COLOR[s]);
+      b.textContent = s;
+      b.addEventListener('click', () => { setStatus(rec, s); closeMenu(true); });
+      return b;
+    }));
+    menu.hidden = false;
+    placeMenu();
+    menu.querySelector('[aria-checked=true]').focus({preventScroll:true});
+  }
+  menu.addEventListener('keydown', e => {
+    const opts = [...menu.children];
+    const i = opts.indexOf(document.activeElement);
+    if (e.key === 'Tab') return closeMenu(true);
+    if (e.key === 'Escape') { e.preventDefault(); return closeMenu(true); }
+    const t = {ArrowDown:(i + 1) % opts.length, ArrowUp:(i + opts.length - 1) % opts.length, Home:0, End:opts.length - 1};
+    if (Object.hasOwn(t, e.key)) { e.preventDefault(); opts[t[e.key]].focus(); }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!menu.hidden && !menu.contains(e.target) && !openRec.trigger.contains(e.target)) closeMenu(false);
+  });
+  window.addEventListener('scroll', placeMenu, true);
+
+  function setStatus(rec, s){
+    if (rec.status === s) return;
+    rec.status = s;
+    paintRow(rec);
+    persist(rec);
+    refresh();
+  }
+
+  // ---------- Chart ----------
+  function hookFocus(el, s){
+    el.addEventListener('pointerenter', () => { hoverStatus = s; renderFocus(); });
+    el.addEventListener('pointerleave', () => { if (hoverStatus === s) { hoverStatus = null; renderFocus(); } });
+    el.addEventListener('focus', () => { hoverStatus = s; renderFocus(); });
+    el.addEventListener('blur', () => { if (hoverStatus === s) { hoverStatus = null; renderFocus(); } });
+    el.addEventListener('click', () => setFilter(filterStatus === s ? null : s));
+  }
+
+  const legend = {};
+  for (const s of STATUSES) {
+    const li = document.createElement('li');
+    li.style.setProperty('--slice', COLOR[s]);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.status = s;
+    const label = document.createElement('span'); label.textContent = s;
+    const value = document.createElement('strong');
+    const n = document.createElement('span');
+    const share = document.createElement('small');
+    value.append(n, share);
+    btn.append(label, value);
+    let names = null;
+    if (s === 'Ongoing Scan') {
+      names = document.createElement('span');
+      names.className = 'ongoing-names';
+      btn.append(names);
+    }
+    hookFocus(btn, s);
+    li.append(btn);
+    (s === 'Complete' || s === 'Ongoing Scan' ? $('#featured-statuses') : $('#other-statuses')).append(li);
+    legend[s] = {btn, n, share, names};
+  }
+
+  function renderChart(c){
+    svg.replaceChildren();
+    const total = rows.length;
+    let start = -Math.PI / 2;
+    for (const s of STATUSES) {
+      const n = c[s];
+      legend[s].n.textContent = n;
+      legend[s].share.textContent = pct(n);
+      if (!n) continue;
+      let shape;
+      if (n === total) {
+        shape = document.createElementNS(NS, 'circle');
+        shape.setAttribute('r', '1');
+      } else {
+        const end = start + 2 * Math.PI * n / total;
+        shape = document.createElementNS(NS, 'path');
+        shape.setAttribute('d', `M0 0 L${Math.cos(start)} ${Math.sin(start)} A1 1 0 ${n > total / 2 ? 1 : 0} 1 ${Math.cos(end)} ${Math.sin(end)} Z`);
+        start = end;
+      }
+      shape.setAttribute('fill', COLOR[s]);
+      shape.dataset.status = s;
+      const title = document.createElementNS(NS, 'title');
+      title.textContent = `${s}: ${n} (${pct(n)})`;
+      shape.append(title);
+      hookFocus(shape, s);
+      svg.append(shape);
+    }
+    const ongoing = rows.filter(r => r.status === 'Ongoing Scan').map(r => r.name);
+    const names = legend['Ongoing Scan'].names;
+    if (ongoing.length) {
+      names.replaceChildren(...ongoing.map(nm => { const t = document.createElement('span'); t.textContent = nm; return t; }));
+    } else {
+      const em = document.createElement('em'); em.textContent = 'No municipalities';
+      names.replaceChildren(em);
+    }
+    $('#chart-total').textContent = total + ' municipalities';
+  }
+
+  function renderFocus(){
+    const focus = hoverStatus || filterStatus;
+    const shown = focus || 'Complete';
+    $('#pie-count').textContent = lastCounts[shown] ?? 0;
+    $('#pie-label').textContent = shown;
+    $('#pie-share').textContent = 'of ' + rows.length + ' · ' + pct(lastCounts[shown] ?? 0);
+    svg.classList.toggle('focused', !!focus);
+    for (const el of svg.querySelectorAll('[data-status]')) el.classList.toggle('active', el.dataset.status === focus);
+    for (const s of STATUSES) {
+      legend[s].btn.classList.toggle('active', s === hoverStatus);
+      legend[s].btn.setAttribute('aria-pressed', String(s === filterStatus));
+    }
+  }
+
+  // ---------- Hero ----------
+  function renderHero(c){
+    $('#hero-complete').textContent = c.Complete;
+    $('#hero-total').textContent = rows.length;
+    $('#hero-pct').textContent = pct(c.Complete);
+    const bar = $('#progress-bar');
+    bar.replaceChildren(...STATUSES.filter(s => c[s]).map(s => {
+      const seg = document.createElement('span');
+      seg.style.setProperty('--c', COLOR[s]);
+      seg.style.flexGrow = c[s];
+      seg.title = `${s}: ${c[s]}`;
+      return seg;
+    }));
+    bar.setAttribute('aria-label', STATUSES.filter(s => c[s]).map(s => `${s} ${c[s]}`).join(', '));
+  }
+  function renderMeta(){
+    const meta = store.get(META_KEY);
+    const any = rows.some(isEdited);
+    const el = $('#last-edited');
+    if (any && meta && meta.updated) {
+      const d = new Date(meta.updated);
+      el.textContent = 'Last edited in this browser: ' + d.toLocaleString('en-PH', {dateStyle:'medium', timeStyle:'short'});
+    } else {
+      el.textContent = 'Showing baseline data.';
+    }
+  }
+
+  // ---------- Table ----------
+  function matches(r){
+    if (filterStatus && r.status !== filterStatus) return false;
+    if (!query) return true;
+    return r.name.toLowerCase().includes(query) || r.note.toLowerCase().includes(query) || r.index.includes(query);
+  }
+  function makeTable(group){
+    const table = document.createElement('table');
+    table.className = 'municipality-table';
+    const cg = document.createElement('colgroup');
+    for (const c of ['c-index', 'c-muni', 'c-soft', 'c-remarks']) { const col = document.createElement('col'); col.className = c; cg.append(col); }
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    for (const h of ['No.', 'Municipality', 'Soft Copy', 'Remarks']) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; hr.append(th); }
+    thead.append(hr);
+    const tbody = document.createElement('tbody');
+    tbody.append(...group.map(r => r.tr));
+    table.append(cg, thead, tbody);
+    return table;
+  }
+  function renderTable(){
+    const list = rows.filter(matches);
+    const half = Math.ceil(list.length / 2);
+    const groups = list.length > 1 ? [list.slice(0, half), list.slice(half)] : list.length ? [list] : [];
+    grid.replaceChildren(...groups.map(makeTable));
+    $('#empty').hidden = list.length > 0;
+    renderFilterBar(list.length);
+    requestAnimationFrame(() => list.forEach(r => autosize(r.field)));
+  }
+  function chip(text, label, onRemove){
+    const c = document.createElement('span');
+    c.className = 'chip';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '×';
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', onRemove);
+    c.append(text, b);
+    return c;
+  }
+  function clearSearch(){ searchInput.value = ''; query = ''; renderTable(); }
+  function renderFilterBar(n){
+    const bar = $('#filter-bar');
+    const info = document.createElement('span');
+    const active = filterStatus || query;
+    info.textContent = active ? `Showing ${n} of ${rows.length} municipalities` : `All ${rows.length} municipalities`;
+    const parts = [info];
+    if (filterStatus) parts.push(chip('Status: ' + filterStatus, 'Remove status filter', () => setFilter(null)));
+    if (query) parts.push(chip(`Search: “${searchInput.value.trim()}”`, 'Clear search', () => { clearSearch(); searchInput.focus(); }));
+    if (filterStatus && query) {
+      const all = document.createElement('button');
+      all.type = 'button'; all.className = 'link'; all.textContent = 'Clear all';
+      all.addEventListener('click', () => { searchInput.value = ''; query = ''; setFilter(null); });
+      parts.push(all);
+    }
+    bar.replaceChildren(...parts);
+  }
+  function setFilter(s){
+    filterStatus = s;
+    statusSelect.value = s || '';
+    renderFocus();
+    renderTable();
+  }
+
+  statusSelect.append(new Option('All statuses', ''), ...STATUSES.map(s => new Option(s, s)));
+  statusSelect.addEventListener('change', () => setFilter(statusSelect.value || null));
+  searchInput.addEventListener('input', () => { query = searchInput.value.trim().toLowerCase(); renderTable(); });
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Escape' && searchInput.value) { e.preventDefault(); clearSearch(); } });
+
+  // ---------- Reset ----------
+  let resetArmed = false, resetTimer;
+  function renderResetBtn(){
+    const n = rows.filter(isEdited).length;
+    btnReset.hidden = !n;
+    $('#edited-key').hidden = !n;
+    if (!resetArmed) btnReset.textContent = `Reset ${n} edited ${n === 1 ? 'row' : 'rows'}`;
+  }
+  function disarm(){
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    btnReset.classList.remove('armed');
+    renderResetBtn();
+  }
+  btnReset.addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      btnReset.classList.add('armed');
+      btnReset.textContent = 'Click again to discard all edits';
+      resetTimer = setTimeout(disarm, 4000);
+      return;
+    }
+    for (const r of rows) {
+      store.del(r.storageKey);
+      r.status = r.defaults.status;
+      r.note = r.defaults.note;
+      paintRow(r);
+    }
+    store.del(META_KEY);
+    disarm();
+    renderMeta();
+    refresh();
+    notify('All edits discarded');
+  });
+
+  // ---------- Export & print ----------
+  $('#btn-export').addEventListener('click', () => {
+    const cell = v => { let s = String(v); if (/^[=+@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const lines = [['No.', 'Municipality', 'Soft Copy Status', 'Remarks'], ...rows.map(r => [r.index, r.name, r.status, r.note])]
+      .map(line => line.map(cell).join(','));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tax-declaration-digitization-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  // ---------- Import CSV ----------
+  // Reads the same layout Export CSV writes: No., Municipality, Soft Copy Status, Remarks.
+  function parseCSV(text){
+    const out = []; let row = [], field = '', quoted = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+        else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); out.push(row); row = []; field = '';
+      } else field += ch;
+    }
+    if (field !== '' || row.length) { row.push(field); out.push(row); }
+    return out.filter(r => r.some(c => c.trim() !== ''));
+  }
+  const unguard = s => /^'[=+@\t\r]/.test(s) ? s.slice(1) : s;
+  const STATUS_LOOKUP = Object.fromEntries(STATUSES.map(s => [s.toLowerCase(), s]));
+  STATUS_LOOKUP['na'] = 'N/A';
+
+  function readImport(text){
+    const table = parseCSV(text);
+    if (!table.length) return {errors:['The file is empty.']};
+    const head = table[0].map(h => h.trim().toLowerCase());
+    const col = names => head.findIndex(h => names.includes(h));
+    const cNo = col(['no.', 'no', 'index']);
+    const cName = col(['municipality']);
+    const cStatus = col(['soft copy status', 'soft copy', 'status']);
+    const cNote = col(['remarks', 'remark']);
+    if (cName < 0 && cNo < 0) return {errors:['Could not find a “Municipality” column in the first row.']};
+    if (cStatus < 0 && cNote < 0) return {errors:['Could not find a “Soft Copy Status” or “Remarks” column in the first row.']};
+    const byName = new Map(rows.map(r => [r.name.toLowerCase(), r]));
+    const byNo = new Map(rows.map(r => [String(Number(r.index)), r]));
+    const errors = [], updates = new Map();
+    table.slice(1).forEach((cells, i) => {
+      const line = i + 2;
+      const name = cName >= 0 ? (cells[cName] || '').trim() : '';
+      const no = cNo >= 0 ? (cells[cNo] || '').trim() : '';
+      const rec = (name && byName.get(name.toLowerCase())) || (!name && no && byNo.get(String(Number(no))));
+      if (!rec) { errors.push(`Row ${line}: unknown municipality “${name || no}”.`); return; }
+      if (updates.has(rec)) { errors.push(`Row ${line}: ${rec.name} appears more than once.`); return; }
+      let status = rec.status, note = rec.note;
+      if (cStatus >= 0) {
+        const raw = (cells[cStatus] || '').trim();
+        status = STATUS_LOOKUP[raw.toLowerCase()];
+        if (!status) { errors.push(`Row ${line}: ${rec.name} has an unknown status “${raw}”. Use one of: ${STATUSES.join(', ')}.`); return; }
+      }
+      if (cNote >= 0) note = unguard(cells[cNote] ?? '');
+      updates.set(rec, {status, note});
+    });
+    return {errors, updates};
+  }
+
+  const importInput = $('#import-file');
+  $('#btn-import').addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', async () => {
+    const file = importInput.files[0];
+    importInput.value = '';
+    if (!file) return;
+    let result;
+    try { result = readImport(await file.text()); }
+    catch { notify('That file could not be read.', true); return; }
+    if (result.errors.length) {
+      notify(`Nothing imported. ${result.errors[0]}${result.errors.length > 1 ? ` (+${result.errors.length - 1} more)` : ''}`, true);
+      return;
+    }
+    let changed = 0, failed = false;
+    for (const [rec, u] of result.updates) {
+      if (rec.status === u.status && rec.note === u.note) continue;
+      rec.status = u.status; rec.note = u.note; changed++;
+      paintRow(rec);
+      const ok = isEdited(rec) ? store.set(rec.storageKey, {status: rec.status, note: rec.note}) : (store.del(rec.storageKey), true);
+      if (!ok) failed = true;
+    }
+    if (changed) store.set(META_KEY, {updated: new Date().toISOString()});
+    renderMeta();
+    refresh();
+    const skipped = rows.length - result.updates.size;
+    if (failed) notify('Imported, but this browser could not save the changes.', true);
+    else notify(`Imported ${result.updates.size} municipalities · ${changed} changed${skipped ? ` · ${skipped} not in file, left as is` : ''}`);
+  });
+
+  $('#btn-print').addEventListener('click', () => window.print());
+  window.addEventListener('beforeprint', () => {
+    closeMenu(false);
+    $('#print-date').textContent = ' · Printed ' + new Date().toLocaleDateString('en-PH', {dateStyle:'long'});
+  });
+
+  // ---------- Refresh ----------
+  function refresh(){
+    const c = Object.fromEntries(STATUSES.map(s => [s, 0]));
+    for (const r of rows) c[r.status]++;
+    lastCounts = c;
+    for (const opt of statusSelect.options) if (opt.value) opt.textContent = `${opt.value} (${c[opt.value]})`;
+    renderHero(c);
+    renderChart(c);
+    renderFocus();
+    renderTable();
+    renderResetBtn();
+  }
+
+  let resizeFrame;
+  window.addEventListener('resize', () => {
+    placeMenu();
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => rows.forEach(r => autosize(r.field)));
+  });
+
+  renderMeta();
+  refresh();
+})();
+</script>
+</body>
+</html>
