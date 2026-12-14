@@ -135,8 +135,8 @@
   }
 </style>
 <style>
-  /* Phone pictures: keep their own size so they stay sharp, and never wider than the column. */
-  main figure img { width: auto; max-width: 100%; margin-left: auto; margin-right: auto; }
+  /* Phone pictures at phone size: never stretched, never wider than the column. */
+  main figure img { max-width: 100%; height: auto; margin-left: auto; margin-right: auto; }
   main .note { border-left: 3px solid var(--accent, #2d5bd1); padding-left: 12px; }
 </style></head>
 <body>
@@ -160,17 +160,17 @@ Google or Microsoft account.</p>
 <li>Check that it says <strong>Tailscale Inc.</strong> under the name.</li>
 <li>Tap <strong>Install</strong>.</li>
 </ol>
-<figure><img src="images/01_install.png" alt="Tailscale in the Play Store"><figcaption>Tailscale in the Play Store</figcaption></figure>
+<figure><img src="images/01_install.png" alt="Tailscale in the Play Store" width="378" style="width:378px"><figcaption>Tailscale in the Play Store</figcaption></figure>
 <p>Wait for it to finish, then tap <strong>Open</strong>.</p>
-<figure><img src="images/02_open.png" alt="Installed, ready to open"><figcaption>Installed, ready to open</figcaption></figure>
+<figure><img src="images/02_open.png" alt="Installed, ready to open" width="367" style="width:367px"><figcaption>Installed, ready to open</figcaption></figure>
 </div></section>
 <section class="topic" id="s2"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b2"><span class="no">2</span><h2>Get Started, then allow the VPN</h2><span class="fold" aria-hidden="true"></span></div>
 <div class="body" id="b2">
 <p>Tap <strong>Get Started</strong>.</p>
-<figure><img src="images/03_get_started.png" alt="The first screen"><figcaption>The first screen</figcaption></figure>
+<figure><img src="images/03_get_started.png" alt="The first screen" width="370" style="width:370px"><figcaption>The first screen</figcaption></figure>
 <p>The phone asks to allow the connection. Tap <strong>OK</strong>.</p>
 <p>If you do not see this yet, tap <strong>Connect</strong> first.</p>
-<figure><img src="images/04_allow_vpn.png" alt="The connection request"><figcaption>The connection request</figcaption></figure>
+<figure><img src="images/04_allow_vpn.png" alt="The connection request" width="352" style="width:352px"><figcaption>The connection request</figcaption></figure>
 <p class="note">A web page may open asking you to sign in with Google, Microsoft or GitHub.
 <strong>Do not sign in.</strong> Close that page and go back to the app. You join with a key, not with an
 account.</p>
@@ -179,9 +179,9 @@ account.</p>
 <div class="body" id="b3">
 <p>Tap the <strong>gear</strong> at the top right.</p>
 <p>Tap <strong>Accounts</strong>, the first row.</p>
-<figure><img src="images/05_settings.png" alt="Settings"><figcaption>Settings</figcaption></figure>
+<figure><img src="images/05_settings.png" alt="Settings" width="400" style="width:400px"><figcaption>Settings</figcaption></figure>
 <p>Tap <strong>Add another account</strong>.</p>
-<figure><img src="images/06_accounts.png" alt="The Accounts screen"><figcaption>The Accounts screen</figcaption></figure>
+<figure><img src="images/06_accounts.png" alt="The Accounts screen" width="400" style="width:400px"><figcaption>The Accounts screen</figcaption></figure>
 </div></section>
 <section class="topic" id="s4"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b4"><span class="no">4</span><h2>Paste your auth key</h2><span class="fold" aria-hidden="true"></span></div>
 <div class="body" id="b4">
@@ -191,7 +191,7 @@ account.</p>
 <li>Tap <strong>Add account</strong>.</li>
 </ol>
 <p>The key starts with <code>tskey-auth-</code>.</p>
-<figure><img src="images/07_auth_key.png" alt="The auth key box"><figcaption>The auth key box</figcaption></figure>
+<figure><img src="images/07_auth_key.png" alt="The auth key box" width="400" style="width:400px"><figcaption>The auth key box</figcaption></figure>
 <p class="note">Keep the key to yourself. It lets any phone join the network, so do not forward it
 and do not post it in a group chat.</p>
 </div></section>
@@ -199,7 +199,7 @@ and do not post it in a group chat.</p>
 <div class="body" id="b5">
 <p>Go back until you see the first screen.</p>
 <p>The switch at the top is <strong>blue</strong>, and under it the word reads <strong>Connected</strong>.</p>
-<figure><img src="images/08_connected.png" alt="Connected"><figcaption>Connected</figcaption></figure>
+<figure><img src="images/08_connected.png" alt="Connected" width="400" style="width:400px"><figcaption>Connected</figcaption></figure>
 <p>If the switch is grey, tap it once.</p>
 <p>Leave <strong>EXIT NODE</strong> on <strong>None</strong>.</p>
 <p>Leave Tailscale switched on. It connects again by itself when the phone wakes up or changes network.</p>
