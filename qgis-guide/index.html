@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMCR Records Tool - Guide for the Narvacan Office</title>
+<style>
+  :root {
+    --ink: #16222e; --muted: #62717f; --line: #e1e7ee;
+    --panel: #f5f8fb; --blue: #1f3b57; --blue-soft: #eaf1f8; --mark: #d93025;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #eef2f6; color: var(--ink);
+         font: 15.5px/1.55 "Segoe UI", Tahoma, Arial, sans-serif; }
+
+  header.page { background: var(--blue); color: #fff; padding: 22px 32px; }
+  header.page h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  header.page p { margin: 6px 0 0; color: #c9d7e6; font-size: 14.5px; }
+  main { max-width: 1040px; margin: 24px auto; background: #fff; padding: 10px 40px 34px;
+         border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  main > h1:first-child { display: none; }
+  p { margin: 8px 0; }
+  li { margin: 5px 0; }
+
+  /* ===== the bar that says which step you are on ===== */
+  .bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding: 0 24px;
+    background: #fff; border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 6px rgba(16, 36, 59, .07);
+    transform: translateY(-101%); transition: transform .22s ease;
+  }
+  .bar.show { transform: none; }
+  .bar-nums { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+              max-width: 1040px; margin: 0 auto; }
+  .bar-nums a { height: 34px; line-height: 34px; text-align: center; font-size: 14.5px;
+                font-weight: 700; color: var(--muted); text-decoration: none;
+                border-bottom: 3px solid transparent; }
+  .bar-nums a:hover { background: var(--blue-soft); color: var(--blue); }
+  .bar-nums a.on { color: var(--blue); border-bottom-color: var(--blue); background: var(--blue-soft); }
+  .bar-titlewrap { background: var(--blue); margin: 0 -24px; padding: 0 24px; }
+  .bar-title { max-width: 1040px; margin: 0 auto; padding: 6px 0 7px; font-size: 13.5px;
+               font-weight: 600; color: #fff; text-align: center; letter-spacing: .02em; }
+  .bar-title span { color: rgba(255,255,255,.72); font-weight: 400; }
+
+  /* ===== one step ===== */
+  section.topic { scroll-margin-top: 84px; }
+  .head { display: flex; align-items: center; gap: 14px; margin: 30px 0 10px;
+          padding: 9px 14px; background: var(--blue); border-radius: 8px; color: #fff;
+          cursor: pointer; user-select: none; }
+  .head:hover { background: #27496b; }
+  .head:focus-visible { outline: 3px solid #8fb6dd; outline-offset: 2px; }
+  .head .no { flex: 0 0 auto; width: 25px; height: 25px; line-height: 25px; text-align: center;
+              border-radius: 50%; background: rgba(255,255,255,.2); font-size: 14px; font-weight: 700; }
+  .head h2 { margin: 0; padding: 0; border: 0; font-size: 17.5px; font-weight: 600; color: #fff; }
+  /* the mark that says whether the step is open: down when it is, right when it is folded away */
+  .head .fold { flex: 0 0 auto; margin-left: auto; margin-right: 5px; width: 9px; height: 9px;
+                border-right: 2px solid rgba(255,255,255,.85); border-bottom: 2px solid rgba(255,255,255,.85);
+                transform: rotate(45deg); transition: transform .18s ease; }
+  section.topic.closed .head { margin-bottom: 8px; }
+  section.topic.closed .head .fold { transform: rotate(-45deg); }
+  section.topic.closed > .body { display: none; }
+  h3 { font-size: 15px; margin: 18px 0 4px; color: var(--blue); }
+  code { background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+         padding: 0 5px; font-family: Consolas, monospace; font-size: 13.5px; }
+
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); font-weight: 600; font-size: 14px; }
+
+  figure { margin: 14px 0 20px; }
+  figure img { display: block; max-width: 100%; border: 1px solid #c8d3df; border-radius: 6px;
+               box-shadow: 0 2px 6px rgba(0,0,0,.10); }
+  figure img.can-zoom { cursor: zoom-in; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  /* ===== outlines drawn beside what they point at, never over it ===== */
+  .shotbox { position: relative; border: 1px solid #c8d3df; border-radius: 6px; overflow: hidden;
+             box-shadow: 0 2px 6px rgba(0,0,0,.10); }
+  .shotbox img { width: 100%; max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+  .mark { position: absolute; border: 2.5px solid var(--mark); border-radius: 4px;
+          box-shadow: 0 0 0 2px rgba(255,255,255,.75); }
+  .mark b { position: absolute; left: -11px; top: -13px; min-width: 22px; height: 22px; line-height: 21px;
+            border-radius: 11px; background: var(--mark); color: #fff; font-size: 12.5px; font-weight: 700;
+            text-align: center; box-shadow: 0 0 0 2px #fff; }
+  .mark.lit { border-color: #047857; }
+  .mark.lit b { background: #047857; }
+  p.legend { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 8px 0 0; font-size: 13px;
+             color: var(--muted); line-height: 1.45; }
+  p.legend span { display: inline-flex; align-items: center; gap: 7px; }
+  p.legend b { flex: 0 0 auto; width: 19px; height: 19px; border-radius: 50%; background: var(--mark);
+               color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; }
+
+  /* ===== a picture, at the size it was captured ===== */
+  #zoom { position: fixed; inset: 0; z-index: 90; display: none; overflow: auto;
+          background: rgba(10, 20, 30, .84); padding: 16px; cursor: zoom-out; }
+  #zoom.show { display: block; }
+  #zoom img { display: block; margin: 0 auto; background: #fff; border-radius: 4px; cursor: zoom-out; }
+  #zoom .hint { color: #fff; text-align: center; font-size: 13.5px; margin: 0 0 10px; }
+
+  footer.page { text-align: center; color: #6a7a8b; font-size: 13px; padding: 0 0 28px; }
+
+  @page { size: A4 portrait; margin: 15mm 10mm; }
+  @media print {
+    .bar { display: none !important; }
+    #zoom { display: none !important; }
+    figure img.can-zoom { cursor: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; font-size: 10.5pt; line-height: 1.42; }
+    main { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    header.page { padding: 0 0 4mm; background: #fff; color: var(--ink); }
+    header.page h1 { font-size: 19pt; color: var(--blue); }
+    header.page p { color: var(--muted); }
+    .shotbox, p.legend { break-inside: avoid; page-break-inside: avoid; }
+    .shotbox { border-color: #b9c4d0; }
+    p.legend { font-size: 8.5pt; margin-top: 1.5mm; }
+    p.legend b { width: 13pt; height: 13pt; line-height: 13pt; font-size: 8pt; }
+    /* a step folded away on screen is printed in full */
+    section.topic.closed > .body { display: block; }
+    .head .fold { display: none; }
+    .head { cursor: auto; margin: 6mm 0 2.5mm; padding: 2mm 3mm; border-radius: 3pt;
+            break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+    .head h2 { font-size: 13pt; }
+    .head .no { width: 18pt; height: 18pt; line-height: 18pt; font-size: 9.5pt; }
+    h3 { font-size: 11pt; margin: 3mm 0 1mm; break-after: avoid; }
+    p { margin: 1.6mm 0; orphans: 3; widows: 3; }
+    li { margin: 1.2mm 0; break-inside: avoid; page-break-inside: avoid; }
+    figure { margin: 3mm 0 4mm; break-inside: avoid; page-break-inside: avoid; }
+    figcaption { font-size: 8.5pt; margin-top: 1.5mm; }
+    table { font-size: 9pt; margin: 2mm 0 3mm; break-inside: avoid; page-break-inside: avoid; }
+    th, td { padding: 1.2mm 2mm; }
+    code { font-size: 9pt; }
+    footer.page { font-size: 8.5pt; padding: 4mm 0 0; }
+  }
+  @media (max-width: 760px) {
+    main { padding: 10px 16px 28px; }
+  }
+</style></head>
+<body>
+<header class="page"><h1>TMCR Records Tool - Guide for the Narvacan Office</h1><p>TMCR Records Tool 2.1.88 &middot; QGIS 3.44 LTR &middot; 14 December 2026</p></header>
+<div class="bar">
+  <div class="bar-nums"><a href="#s1" data-title="Before you start">1</a><a href="#s2" data-title="Set up (once per computer)">2</a><a href="#s3" data-title="The TMCR buttons">3</a><a href="#s4" data-title="The rules">4</a><a href="#s5" data-title="Find a record">5</a><a href="#s6" data-title="View a record">6</a><a href="#s7" data-title="Edit a record">7</a><a href="#s8" data-title="Draw a new record">8</a><a href="#s9" data-title="Add a CAD drawing (Load CAD file)">9</a><a href="#s10" data-title="Move a CAD drawing">10</a><a href="#s11" data-title="After someone edits a CAD drawing">11</a><a href="#s12" data-title="If something goes wrong">12</a></div>
+  <div class="bar-titlewrap"><div class="bar-title" id="bartitle"><span>Step 1 of 12</span> &nbsp;&middot;&nbsp; Before you start</div></div>
+</div>
+<main>
+<h1>TMCR Records Tool - Guide for the Narvacan Office</h1>
+<p>How to set up the Narvacan tax map in QGIS, then find, view, edit and draw records. The pictures are from the Narvacan project, so your screen should look the same.</p>
+
+<section class="topic" id="s1"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b1"><span class="no">1</span><h2>Before you start</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b1">
+<p>Three things must be on the computer:</p>
+<ul><li><strong>QGIS 3.44 LTR</strong>. Double-click the QGIS file in the <code>INSTALLERS</code> folder and follow the steps.
+</li><li><strong>Tailscale</strong>, signed in to the PAO network. This is what connects QGIS to the records server. Its installer is in the same folder.
+</li><li><strong>This folder</strong>, copied to the computer, for example to <code>D:\QGIS\NARVACAN</code>. Keep everything in it together.
+</li></ul>
+<p>The <code>INSTALLERS</code> folder is kept beside the office sets, not inside this one. Ask the PAO IT office for it, and for the Tailscale sign-in.</p>
+</div></section>
+<section class="topic" id="s2"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b2"><span class="no">2</span><h2>Set up (once per computer)</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b2">
+<ol><li>Open QGIS.
+</li><li>Go to <strong>Plugins &gt; Manage and Install Plugins</strong>, then <strong>Install from ZIP</strong>.
+</li><li>Click <strong>...</strong>, pick <code>PLUGIN\tmcr_details.zip</code> from this folder, then click <strong>Install Plugin</strong>.
+<figure><div class="shotbox"><img src="images/00_install_from_zip.png" alt="Install from ZIP in the QGIS Plugin Manager"><span class="mark" style="left:0.21%;top:74.40%;width:17.52%;height:10.40%"><b>1</b></span><span class="mark" style="left:95.21%;top:53.60%;width:3.22%;height:8.00%"><b>2</b></span><span class="mark" style="left:21.22%;top:53.60%;width:73.79%;height:8.00%"><b>3</b></span><span class="mark" style="left:53.80%;top:72.80%;width:11.57%;height:8.40%"><b>4</b></span></div><p class="legend"><span><b>1</b>Install from ZIP</span><span><b>2</b>The ... button picks the file</span><span><b>3</b>The file you picked</span><span><b>4</b>Install Plugin</span></p><figcaption>Install from ZIP in the QGIS Plugin Manager</figcaption></figure>
+</li><li>Close QGIS, then open it again.
+</li><li>Double-click <code>QGIS_NARVACAN_1.1.qgz</code> in this folder.
+</li></ol>
+<p>The map opens on Narvacan. You see Narvacan records only.</p>
+<figure><img src="images/01_project_open.png" alt="The Narvacan project after opening"><figcaption>The Narvacan project after opening</figcaption></figure>
+<h3>Plugins</h3>
+<p><strong>One plugin is needed: TMCR Records Tool (RMS).</strong> You installed it in step 3. The records, boundaries, roads, water, elevation and the Google views all open with QGIS on its own.</p>
+<p>The PAO computers also carry the plugins below. They are extras: the project works without them.</p>
+<table><thead><tr><th>Plugin</th><th>What it is for</th></tr></thead><tbody>
+<tr><td><strong>NextGIS QuickMapServices</strong></td><td>More basemaps, in one click.</td></tr>
+<tr><td><strong>Lat Lon Tools</strong></td><td>Jumps the map to a coordinate.</td></tr>
+<tr><td><strong>Profile tool</strong></td><td>Draw a line, see the ground profile along it.</td></tr>
+<tr><td><strong>Title Plotter PH</strong></td><td>Plots a land title from its technical description.</td></tr>
+<tr><td><strong>QField Sync</strong></td><td>Prepares the project for a tablet or phone.</td></tr>
+<tr><td><strong>QR Barcode Layout Item</strong></td><td>Puts a QR code or barcode on a print layout.</td></tr>
+<tr><td><strong>ExcelSync</strong></td><td>Keeps an Excel file in step with a layer.</td></tr>
+</tbody></table>
+<p>To add one: <strong>Plugins &gt; Manage and Install Plugins &gt; All</strong>, search its name, click <strong>Install Plugin</strong>. The computer must be online. <strong>Install from ZIP</strong> is only for <code>PLUGIN\tmcr_details.zip</code>.</p>
+</div></section>
+<section class="topic" id="s3"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b3"><span class="no">3</span><h2>The TMCR buttons</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b3">
+<p>Everything in this guide starts from one of these five buttons on the QGIS toolbar.</p>
+<figure><img src="images/02_tmcr_buttons.png" alt="The five TMCR buttons"><figcaption>The five TMCR buttons</figcaption></figure>
+<table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>TMCR Details</strong></td><td>Click it, then a parcel, to see its record.</td></tr>
+<tr><td><strong>TMCR Reload</strong></td><td>Refreshes CAD drawings saved in AutoCAD.</td></tr>
+<tr><td><strong>TMCR Edit</strong></td><td>Click it, then a parcel, to change its record.</td></tr>
+<tr><td><strong>TMCR Draw</strong></td><td>Draws a new Land, Building or Machinery record. Its menu also holds <strong>Load CAD file</strong> and <strong>Move CAD drawing</strong>.</td></tr>
+<tr><td><strong>TMCR Search</strong></td><td>Opens the search panel at the bottom.</td></tr>
+</tbody></table>
+</div></section>
+<section class="topic" id="s4"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b4"><span class="no">4</span><h2>The rules</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b4">
+<h3>What the colors mean</h3>
+<p>Each parcel is colored by its status, the same colors as in the <strong>Layers</strong> panel.</p>
+<figure><img src="images/09_status_colors.png" alt="Status colors of TMCR Land"><figcaption>Status colors of TMCR Land</figcaption></figure>
+<table><thead><tr><th>Status</th><th>What it means</th></tr></thead><tbody>
+<tr><td><strong>Draft</strong></td><td>New, added in QGIS.</td></tr>
+<tr><td><strong>Pending</strong></td><td>Waiting for the PAO to review it in RMS.</td></tr>
+<tr><td><strong>For Numbering</strong></td><td>Approved, waiting for its TD number.</td></tr>
+<tr><td><strong>Active</strong></td><td>Current, with its TD.</td></tr>
+<tr><td><strong>Cancelled</strong></td><td>No longer in use.</td></tr>
+<tr><td><strong>Rejected</strong></td><td>Sent back by the PAO; you may fix its shape.</td></tr>
+<tr><td><strong>Unknown</strong></td><td>Status missing. Opening it in Edit recovers it.</td></tr>
+</tbody></table>
+<h3>What you can change</h3>
+<table><thead><tr><th>Status</th><th>Details</th><th>Shape</th><th>Delete</th></tr></thead><tbody>
+<tr><td>Draft, no TD yet</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Pending, no TD yet</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>Draft or Pending with a TD</td><td>No, use RMS</td><td>Yes</td><td>No</td></tr>
+<tr><td>Rejected</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>For Numbering, Active, Cancelled</td><td>No</td><td>No</td><td>No</td></tr>
+</tbody></table>
+<h3>Good to know</h3>
+<ul><li>You see and change Narvacan records only.
+</li><li>A new record is always saved as <strong>Draft</strong>.
+</li><li>Records reach the server when you click <strong>ADD RECORD</strong> or <strong>SUBMIT CHANGES</strong>. Saving the project saves only your map view.
+</li><li><strong>Delete</strong> cannot be undone.
+</li><li>Up to 4 QGIS windows can hold this project at once.
+</li></ul>
+</div></section>
+<section class="topic" id="s5"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b5"><span class="no">5</span><h2>Find a record</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b5">
+<ol><li>Click <strong>TMCR Search</strong>.
+</li><li>Type a TD number, PIN, owner or lot number, or leave it empty for everything.
+</li><li>Narrow it with <strong>Barangay</strong>, <strong>Status</strong> or <strong>Property Kind</strong> if you want.
+</li><li>Click <strong>SEARCH</strong>. Results come 100 to a page; <strong>Next</strong> shows more.
+<figure><div class="shotbox"><img src="images/03b_search_panel.png" alt="Search results for Narvacan"><span class="mark" style="left:0.62%;top:24.21%;width:21.97%;height:5.26%"><b>1</b></span><span class="mark" style="left:0.62%;top:34.47%;width:21.97%;height:5.53%"><b>2</b></span><span class="mark" style="left:16.91%;top:90.79%;width:5.68%;height:6.32%"><b>3</b></span></div><p class="legend"><span><b>1</b>What you are looking for</span><span><b>2</b>Narrow it down before searching</span><span><b>3</b>SEARCH</span></p><figcaption>Search results for Narvacan</figcaption></figure>
+</li><li>Click a row. The map zooms to that parcel and outlines it in red. (Narvacan has no records yet, so the list in the picture is empty.)
+</li></ol>
+</div></section>
+<section class="topic" id="s6"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b6"><span class="no">6</span><h2>View a record</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b6">
+<p>Click the arrow at the start of a search row and choose <strong>View</strong>, or click <strong>TMCR Details</strong> and then a parcel.</p>
+<p>The record opens read-only. Click <strong>CLOSE</strong> when you are done.</p>
+<p>A red bar means the record cannot be changed in QGIS. That is normal for <strong>Active</strong> records; ask the PAO records office to change them in RMS.</p>
+</div></section>
+<section class="topic" id="s7"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b7"><span class="no">7</span><h2>Edit a record</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b7">
+<ol><li>Click the arrow at the start of a search row and choose <strong>Edit</strong>, or click <strong>TMCR Edit</strong> and then a parcel.
+</li><li>Read the bar at the top of the form. <strong>Green</strong> says what you may change; <strong>red</strong> says the record is read-only here.
+</li><li>Change what you need.
+</li><li>Click <strong>SUBMIT CHANGES</strong> to save, or <strong>CANCEL</strong> to leave it as it was.
+</li></ol>
+<p><strong>Example:</strong> a Draft parcel with the wrong owner. Open it, fix <strong>Owner Name</strong>, click <strong>SUBMIT CHANGES</strong>. The map and the results update by themselves.</p>
+<h3>Change the shape on the map</h3>
+<p>When the green bar allows it, click the arrow on <strong>EDIT GEOMETRY</strong> and choose:</p>
+<table><thead><tr><th>Choice</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Move whole Land shape</strong> (or <strong>Move Building point</strong>)</td><td>Drags the whole parcel or point somewhere else.</td></tr>
+<tr><td><strong>Edit Land vertices</strong></td><td>Drags single corners. Double-click a line to add one.</td></tr>
+<tr><td><strong>Redraw Land outline</strong> (or <strong>Replace Building point location</strong>)</td><td>Draws the shape again from the start.</td></tr>
+</tbody></table>
+<p>Then choose <strong>Finish geometry editing</strong> in the same menu and click <strong>SUBMIT CHANGES</strong>. <strong>Cancel geometry editing</strong> puts the old shape back.</p>
+</div></section>
+<section class="topic" id="s8"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b8"><span class="no">8</span><h2>Draw a new record</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b8">
+<p>Click the arrow next to <strong>TMCR Draw</strong> for all the choices.</p>
+<figure><img src="images/06_draw_menu.png" alt="The TMCR Draw menu"><figcaption>The TMCR Draw menu</figcaption></figure>
+<p>A new record is always saved as <strong>Draft</strong>. <strong>DISCARD</strong> on any form removes the drawing and saves nothing.</p>
+<h3>Land</h3>
+<p><strong>Example: drawing a Land parcel in Sulvec.</strong></p>
+<ol><li>In the <strong>TMCR Draw</strong> menu, choose <strong>Land</strong>.
+</li><li>Click each corner on the map, then right-click to finish. The new shape shows in red.
+<figure><img src="images/08a_draw_sketch.png" alt="A new Land parcel drawn on the map"><figcaption>A new Land parcel drawn on the map</figcaption></figure>
+</li><li>The form opens with the green bar <strong>New Record</strong>, already filled in with:
+<ul><li><strong>Status</strong>: <strong>Draft</strong>.
+</li><li><strong>Total Area</strong>, measured from your drawing (here 3,194.40 sq.m). You can change it.
+</li><li><strong>Municipality</strong> and <strong>Barangay</strong> (here Narvacan and Sulvec), from where you drew.
+</li></ul>
+<figure><div class="shotbox"><img src="images/08_draw_form.png" alt="The new-record form, filled in from the drawing"><span class="mark" style="left:0.55%;top:7.12%;width:98.91%;height:2.88%"><b>1</b></span><span class="mark" style="left:1.36%;top:12.88%;width:18.45%;height:2.88%"><b>2</b></span><span class="mark" style="left:31.91%;top:42.62%;width:23.36%;height:3.12%"><b>3</b></span><span class="mark" style="left:33.27%;top:52.88%;width:66.36%;height:3.12%"><b>4</b></span><span class="mark" style="left:80.82%;top:96.25%;width:7.09%;height:3.00%"><b>5</b></span><span class="mark" style="left:88.91%;top:96.25%;width:9.73%;height:3.00%"><b>6</b></span></div><p class="legend"><span><b>1</b>The green bar: this is a new record</span><span><b>2</b>A new record is always Draft</span><span><b>3</b>The area, measured from your drawing</span><span><b>4</b>Where you drew it</span><span><b>5</b>DISCARD throws the drawing away</span><span><b>6</b>ADD RECORD saves it</span></p><figcaption>The new-record form, filled in from the drawing</figcaption></figure>
+</li><li>Fill in the TD number, PIN, lot numbers and owner.
+</li><li>Click <strong>ADD RECORD</strong>.
+</li></ol>
+<p><strong>Tip:</strong> turn on <strong>QGIS snapping</strong> in the same menu so corners snap to the CAD lines.</p>
+<h3>Building or Machinery</h3>
+<ol><li>In the <strong>TMCR Draw</strong> menu, choose <strong>Building</strong> or <strong>Machinery</strong>.
+</li><li>Click once where it stands. Drag the point if it is not in the right place.
+</li><li>Right-click, fill in the form, click <strong>ADD RECORD</strong>.
+</li></ol>
+<h3>Land (CAD-assisted)</h3>
+<p>Use this when the lot is already on the CAD drawing: QGIS takes the outline, so you do not click every corner.</p>
+<ol><li>In the <strong>TMCR Draw</strong> menu, choose <strong>Land (CAD-assisted)</strong>.
+</li><li>Click inside your municipality and wait for the message bar to say the CAD boundaries are ready.
+</li><li>Click inside the lot. Its outline shows in red.
+</li><li>Drag any corner that is wrong.
+</li><li>Right-click. The form opens with the area measured; fill it in and click <strong>ADD RECORD</strong>.
+</li></ol>
+<p><strong>Escape</strong> stops without saving.</p>
+<h3>A record without a shape</h3>
+<p>Some records have no shape on the map yet. In <strong>TMCR Search</strong>, click the arrow at the start of the row, choose <strong>Draw a shape</strong>, then the kind. You draw it as above, and it is linked to that record.</p>
+</div></section>
+<section class="topic" id="s9"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b9"><span class="no">9</span><h2>Add a CAD drawing (Load CAD file)</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b9">
+<p>Puts your own AutoCAD drawing (a DXF file) on the map, for example a new survey.</p>
+<ol><li>In the <strong>TMCR Draw</strong> menu, choose <strong>Load CAD file...</strong>.
+</li><li>Pick the DXF file and click <strong>Open</strong>.
+</li><li>Check the window:
+<ul><li><strong>CAD layers</strong>: untick any part you do not need.
+</li><li><strong>Name</strong>: what the drawing is called in the <strong>Layers</strong> panel.
+</li><li><strong>Coordinate system</strong>: keep <strong>EPSG:3123 - PRS92 / Philippines zone 3</strong> unless the drawing was made in another one.
+</li><li><strong>Location</strong>: a green line means it falls inside Narvacan. <strong>Show on map</strong> lets you look first.
+</li><li><strong>Keep in the project</strong>: leave it ticked to keep the drawing after QGIS closes.
+</li></ul>
+</li><li>Click <strong>Load</strong>. The drawing joins the <strong>CAD</strong> group in the <strong>Layers</strong> panel.
+</li><li>Save the project with <strong>Project &gt; Save</strong> to keep it.
+</li></ol>
+<figure><div class="shotbox"><img src="images/10_load_cad_window.png" alt="The Load CAD file window"><span class="mark" style="left:15.85%;top:7.64%;width:71.57%;height:3.11%"><b>1</b></span><span class="mark" style="left:16.50%;top:19.80%;width:69.61%;height:6.36%"><b>2</b></span><span class="mark" style="left:23.53%;top:62.66%;width:72.88%;height:3.39%"><b>3</b></span><span class="mark" style="left:23.86%;top:78.93%;width:72.55%;height:2.69%"><b>4</b></span><span class="mark" style="left:2.29%;top:90.38%;width:39.22%;height:2.69%"><b>5</b></span><span class="mark" style="left:87.91%;top:94.48%;width:8.01%;height:3.68%"><b>6</b></span></div><p class="legend"><span><b>1</b>The drawing you picked</span><span><b>2</b>Untick any part you do not need</span><span><b>3</b>Keep EPSG:3123 unless it was made in another system</span><span><b>4</b>Green means it falls inside the municipality</span><span><b>5</b>Leave this ticked to keep the drawing</span><span><b>6</b>Load puts it on the map</span></p><figcaption>The Load CAD file window</figcaption></figure>
+<p>Your DXF file is never changed. You can now use the drawing for <strong>Land (CAD-assisted)</strong>.</p>
+<p><strong>Always use Load CAD file.</strong> A DXF dragged into QGIS has no coordinate system, so it lands far away from Narvacan.</p>
+</div></section>
+<section class="topic" id="s10"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b10"><span class="no">10</span><h2>Move a CAD drawing</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b10">
+<p>Use this when a whole drawing sits in the wrong place, for example a few meters off the photo.</p>
+<ol><li>In the <strong>TMCR Draw</strong> menu, choose <strong>Move CAD drawing...</strong>.
+</li><li>In <strong>CAD drawing</strong>, pick the drawing. All its layers move together.
+</li><li>Move it one of three ways:
+<ul><li><strong>Drag</strong> it on the map. Highlighted lines show where it goes.
+</li><li><strong>Type</strong> metres in <strong>East</strong> and <strong>North</strong>. A minus number moves it west or south.
+</li><li><strong>Move into Narvacan</strong> drops it in the middle of the municipality to fine-tune.
+</li></ul>
+<figure><div class="shotbox"><img src="images/11b_move_window_set.png" alt="The Move CAD drawing window with a typed distance"><span class="mark" style="left:24.23%;top:29.01%;width:70.78%;height:3.96%"><b>1</b></span><span class="mark" style="left:16.39%;top:52.31%;width:72.68%;height:4.40%"><b>2</b></span><span class="mark" style="left:16.39%;top:59.34%;width:72.68%;height:4.40%"><b>3</b></span><span class="mark" style="left:3.56%;top:82.64%;width:34.44%;height:5.49%"><b>4</b></span><span class="mark" style="left:81.24%;top:92.31%;width:13.78%;height:5.93%"><b>5</b></span></div><p class="legend"><span><b>1</b>The drawing to move</span><span><b>2</b>East, in metres</span><span><b>3</b>North; a minus number goes south</span><span><b>4</b>Drops it in the middle of the municipality</span><span><b>5</b>Apply moves it there</span></p><figcaption>The Move CAD drawing window with a typed distance</figcaption></figure>
+<figure><img src="images/11c_move_preview.png" alt="The highlighted lines show where the drawing goes"><figcaption>The highlighted lines show where the drawing goes</figcaption></figure>
+</li><li>Click <strong>Apply</strong>. A large drawing takes a few seconds; you can keep working.
+</li><li>Save the project with <strong>Project &gt; Save</strong> to keep the new place.
+</li></ol>
+<p><strong>Undo changes</strong> puts the lines back where the drawing is now. <strong>Original place</strong> shows where its file puts it. <strong>Cancel</strong> moves nothing.</p>
+<p><strong>Example:</strong> the drawing is 100.50 m too far west and 50.25 m too far north. Type <code>100.50</code> in <strong>East</strong>, <code>-50.25</code> in <strong>North</strong>, then <strong>Apply</strong>.</p>
+<p>The move is made on a copy, so AutoCAD can still open and save your DXF file.</p>
+</div></section>
+<section class="topic" id="s11"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b11"><span class="no">11</span><h2>After someone edits a CAD drawing</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b11">
+<ol><li>Click <strong>TMCR Reload</strong>.
+</li><li>Tick the drawing and click <strong>Reload</strong>.
+</li></ol>
+<figure><img src="images/07_reload_window.png" alt="The TMCR Reload window"><figcaption>The TMCR Reload window</figcaption></figure>
+<p>The new lines show on the map. A drawing you moved stays where you put it.</p>
+</div></section>
+<section class="topic" id="s12"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b12"><span class="no">12</span><h2>If something goes wrong</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b12">
+<table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Layers are empty or show a warning sign</td><td>Check that Tailscale is on and signed in, then open the project again.</td></tr>
+<tr><td>The TMCR buttons are missing</td><td>Install the plugin again (step 2) and restart QGIS.</td></tr>
+<tr><td>QGIS asks for a user name and password</td><td>Click <strong>Cancel</strong>, close QGIS windows you are not using, then open the project again.</td></tr>
+<tr><td>"Too many QGIS windows are open"</td><td>Close one you do not need and try again.</td></tr>
+<tr><td>CAD lines are missing</td><td>Check that the project is still inside this folder and nothing was renamed.</td></tr>
+<tr><td>A drawing you loaded or moved is gone after QGIS closed</td><td>The project was not saved. Do it again, then <strong>Project &gt; Save</strong>.</td></tr>
+<tr><td>New lines from AutoCAD do not show</td><td>Save and close the drawing in AutoCAD, then click <strong>TMCR Reload</strong> again.</td></tr>
+<tr><td><strong>Land (CAD-assisted)</strong> is greyed out</td><td>Finish or cancel the drawing you started.</td></tr>
+</tbody></table>
+<p>For anything else, contact the PAO records office.</p></div></section>
+</main>
+<footer class="page">Provincial Assessor's Office &middot; questions: PAO records office</footer>
+<script>
+  (function () {
+    var nums = Array.prototype.slice.call(document.querySelectorAll('.bar-nums a'));
+    var title = document.getElementById('bartitle');
+    var total = nums.length;
+    var titles = {};
+    nums.forEach(function (a) { titles[a.getAttribute('href').slice(1)] = a.getAttribute('data-title'); });
+
+    function show(id) {
+      nums.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + id); });
+      if (title && titles[id]) {
+        title.innerHTML = '<span>Step ' + id.slice(1) + ' of ' + total + '</span> &nbsp;&middot;&nbsp; ' + titles[id];
+      }
+    }
+
+    var topics = nums.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+    if ('IntersectionObserver' in window && topics.length) {
+      var ratio = {};
+      var watcher = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { ratio[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
+        var best = null, top = 0;
+        topics.forEach(function (t) { if ((ratio[t.id] || 0) > top) { top = ratio[t.id]; best = t.id; } });
+        if (best) { show(best); }
+      }, { rootMargin: '-88px 0px -50% 0px', threshold: [0, .15, .5, 1] });
+      topics.forEach(function (t) { watcher.observe(t); });
+      show(topics[0].id);
+    }
+
+    // The bar stays away at the top of the page and slides in at the first step.
+    var bar = document.querySelector('.bar');
+    function barToggle() {
+      if (!bar) { return; }
+      var y = window.pageYOffset || document.documentElement.scrollTop;
+      bar.classList.toggle('show', y >= (topics.length ? topics[0].offsetTop - 8 : 160));
+    }
+    window.addEventListener('scroll', barToggle, { passive: true });
+    window.addEventListener('resize', barToggle);
+    barToggle();
+
+    // A picture opens at the size it was captured, but only where that shows more than the page does.
+    var zoom = document.createElement('div');
+    zoom.id = 'zoom';
+    document.body.appendChild(zoom);
+
+    function closeZoom() { zoom.classList.remove('show'); zoom.innerHTML = ''; }
+
+    var shots = Array.prototype.slice.call(document.querySelectorAll('main figure img'));
+
+    function armZoom() {
+      shots.forEach(function (img) {
+        var gain = img.naturalWidth > img.clientWidth * 1.15 + 8;
+        img.classList.toggle('can-zoom', gain);
+        if (gain) { img.title = 'Press to see this picture larger'; } else { img.removeAttribute('title'); }
+      });
+    }
+
+    shots.forEach(function (img) {
+      img.addEventListener('click', function () {
+        if (!img.classList.contains('can-zoom')) { return; }
+        // The outlines sit on the box in percentages, so the whole box is opened and they grow with it.
+        var box = img.parentNode && img.parentNode.className === 'shotbox' ? img.parentNode : img;
+        var copy = box.cloneNode(true);
+        copy.removeAttribute('title');
+        if (copy.tagName === 'IMG') { copy.removeAttribute('class'); }
+        copy.style.width = Math.min(img.naturalWidth, 1700) + 'px';
+        copy.style.maxWidth = 'none';
+        zoom.innerHTML = '<p class="hint">Press anywhere to close</p>';
+        zoom.appendChild(copy);
+        zoom.classList.add('show');
+      });
+    });
+
+    armZoom();
+    window.addEventListener('load', armZoom);
+    window.addEventListener('resize', armZoom);
+    zoom.addEventListener('click', closeZoom);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeZoom(); } });
+
+    // Every step is open when the guide is opened; pressing a band folds that one away.
+    // The bar at the top and printing open a folded step again.
+    var sections = Array.prototype.slice.call(document.querySelectorAll('section.topic'));
+
+    function setOpen(section, open) {
+      section.classList.toggle('closed', !open);
+      var head = section.querySelector('.head');
+      if (head) { head.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    }
+
+    function openFor(hash) {
+      if (!hash || hash.length < 2) { return; }
+      var section = document.getElementById(hash.slice(1));
+      if (section && section.classList.contains('topic')) {
+        setOpen(section, true);
+        armZoom();
+      }
+    }
+
+    sections.forEach(function (section) {
+      var head = section.querySelector('.head');
+      if (!head) { return; }
+      head.addEventListener('click', function () {
+        setOpen(section, section.classList.contains('closed'));
+        armZoom();
+      });
+      head.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); head.click(); }
+      });
+    });
+
+    Array.prototype.slice.call(document.querySelectorAll('.bar-nums a')).forEach(function (a) {
+      a.addEventListener('click', function () { openFor(a.getAttribute('href')); });
+    });
+    window.addEventListener('hashchange', function () { openFor(window.location.hash); });
+
+    // A line of the list and its outline on the picture light up together.
+    Array.prototype.slice.call(document.querySelectorAll('figure')).forEach(function (figure) {
+      var marks = figure.querySelectorAll('.mark');
+      var rows = figure.querySelectorAll('p.legend span');
+      function pair(i, on) {
+        if (marks[i]) { marks[i].classList.toggle('lit', on); }
+        if (rows[i]) { rows[i].style.color = on ? '#047857' : ''; }
+      }
+      Array.prototype.slice.call(rows).forEach(function (row, i) {
+        row.addEventListener('mouseenter', function () { pair(i, true); });
+        row.addEventListener('mouseleave', function () { pair(i, false); });
+      });
+      Array.prototype.slice.call(marks).forEach(function (mark, i) {
+        mark.addEventListener('mouseenter', function () { pair(i, true); });
+        mark.addEventListener('mouseleave', function () { pair(i, false); });
+      });
+    });
+
+    openFor(window.location.hash);
+  })();
+</script>
+</body></html>
