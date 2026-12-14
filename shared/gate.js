@@ -25,7 +25,7 @@
 (function () {
   "use strict";
 
-  var DIGEST = "9e14698627366436";   // the passcode, scrambled so it is not sitting here in plain sight
+  var DIGEST = "f0388c80d27ab14e";   // the passcode, scrambled so it is not sitting here in plain sight
   var KEY = "site.unlocked";
   var THEME_KEY = "reports.theme";
 
