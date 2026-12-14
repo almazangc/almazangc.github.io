@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../shared/gate.js"></script>
+<title>Tailscale - Joining with an auth key</title>
+<style>
+  :root {
+    --ink: #16222e; --muted: #62717f; --line: #e1e7ee;
+    --panel: #f5f8fb; --blue: #1f3b57; --blue-soft: #eaf1f8; --mark: #d93025;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #eef2f6; color: var(--ink);
+         font: 15.5px/1.55 "Segoe UI", Tahoma, Arial, sans-serif; }
+
+  header.page { background: var(--blue); color: #fff; padding: 22px 32px; }
+  header.page h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  header.page p { margin: 6px 0 0; color: #c9d7e6; font-size: 14.5px; }
+  main { max-width: 1040px; margin: 24px auto; background: #fff; padding: 10px 40px 34px;
+         border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  main > h1:first-child { display: none; }
+  p { margin: 8px 0; }
+  li { margin: 5px 0; }
+
+  /* ===== the bar that says which step you are on ===== */
+  .bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding: 0 24px;
+    background: #fff; border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 6px rgba(16, 36, 59, .07);
+    transform: translateY(-101%); transition: transform .22s ease;
+  }
+  .bar.show { transform: none; }
+  .bar-nums { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+              max-width: 1040px; margin: 0 auto; }
+  .bar-nums a { height: 34px; line-height: 34px; text-align: center; font-size: 14.5px;
+                font-weight: 700; color: var(--muted); text-decoration: none;
+                border-bottom: 3px solid transparent; }
+  .bar-nums a:hover { background: var(--blue-soft); color: var(--blue); }
+  .bar-nums a.on { color: var(--blue); border-bottom-color: var(--blue); background: var(--blue-soft); }
+  .bar-titlewrap { background: var(--blue); margin: 0 -24px; padding: 0 24px; }
+  .bar-title { max-width: 1040px; margin: 0 auto; padding: 6px 0 7px; font-size: 13.5px;
+               font-weight: 600; color: #fff; text-align: center; letter-spacing: .02em; }
+  .bar-title span { color: rgba(255,255,255,.72); font-weight: 400; }
+
+  /* ===== one step ===== */
+  section.topic { scroll-margin-top: 84px; }
+  .head { display: flex; align-items: center; gap: 14px; margin: 30px 0 10px;
+          padding: 9px 14px; background: var(--blue); border-radius: 8px; color: #fff;
+          cursor: pointer; user-select: none; }
+  .head:hover { background: #27496b; }
+  .head:focus-visible { outline: 3px solid #8fb6dd; outline-offset: 2px; }
+  .head .no { flex: 0 0 auto; width: 25px; height: 25px; line-height: 25px; text-align: center;
+              border-radius: 50%; background: rgba(255,255,255,.2); font-size: 14px; font-weight: 700; }
+  .head h2 { margin: 0; padding: 0; border: 0; font-size: 17.5px; font-weight: 600; color: #fff; }
+  /* the mark that says whether the step is open: down when it is, right when it is folded away */
+  .head .fold { flex: 0 0 auto; margin-left: auto; margin-right: 5px; width: 9px; height: 9px;
+                border-right: 2px solid rgba(255,255,255,.85); border-bottom: 2px solid rgba(255,255,255,.85);
+                transform: rotate(45deg); transition: transform .18s ease; }
+  section.topic.closed .head { margin-bottom: 8px; }
+  section.topic.closed .head .fold { transform: rotate(-45deg); }
+  section.topic.closed > .body { display: none; }
+  h3 { font-size: 15px; margin: 18px 0 4px; color: var(--blue); }
+  code { background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+         padding: 0 5px; font-family: Consolas, monospace; font-size: 13.5px; }
+
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); font-weight: 600; font-size: 14px; }
+
+  figure { margin: 14px 0 20px; }
+  figure img { display: block; max-width: 100%; border: 1px solid #c8d3df; border-radius: 6px;
+               box-shadow: 0 2px 6px rgba(0,0,0,.10); }
+  figure img.can-zoom { cursor: zoom-in; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  /* ===== outlines drawn beside what they point at, never over it ===== */
+  .shotbox { position: relative; border: 1px solid #c8d3df; border-radius: 6px; overflow: hidden;
+             box-shadow: 0 2px 6px rgba(0,0,0,.10); }
+  .shotbox img { width: 100%; max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+  .mark { position: absolute; border: 2.5px solid var(--mark); border-radius: 4px;
+          box-shadow: 0 0 0 2px rgba(255,255,255,.75); }
+  .mark b { position: absolute; left: -11px; top: -13px; min-width: 22px; height: 22px; line-height: 21px;
+            border-radius: 11px; background: var(--mark); color: #fff; font-size: 12.5px; font-weight: 700;
+            text-align: center; box-shadow: 0 0 0 2px #fff; }
+  .mark.lit { border-color: #047857; }
+  .mark.lit b { background: #047857; }
+  p.legend { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 8px 0 0; font-size: 13px;
+             color: var(--muted); line-height: 1.45; }
+  p.legend span { display: inline-flex; align-items: center; gap: 7px; }
+  p.legend b { flex: 0 0 auto; width: 19px; height: 19px; border-radius: 50%; background: var(--mark);
+               color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; }
+
+  /* ===== a picture, at the size it was captured ===== */
+  #zoom { position: fixed; inset: 0; z-index: 90; display: none; overflow: auto;
+          background: rgba(10, 20, 30, .84); padding: 16px; cursor: zoom-out; }
+  #zoom.show { display: block; }
+  #zoom img { display: block; margin: 0 auto; background: #fff; border-radius: 4px; cursor: zoom-out; }
+  #zoom .hint { color: #fff; text-align: center; font-size: 13.5px; margin: 0 0 10px; }
+
+  footer.page { text-align: center; color: #6a7a8b; font-size: 13px; padding: 0 0 28px; }
+
+  @page { size: A4 portrait; margin: 15mm 10mm; }
+  @media print {
+    .bar { display: none !important; }
+    #zoom { display: none !important; }
+    figure img.can-zoom { cursor: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; font-size: 10.5pt; line-height: 1.42; }
+    main { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    header.page { padding: 0 0 4mm; background: #fff; color: var(--ink); }
+    header.page h1 { font-size: 19pt; color: var(--blue); }
+    header.page p { color: var(--muted); }
+    .shotbox, p.legend { break-inside: avoid; page-break-inside: avoid; }
+    .shotbox { border-color: #b9c4d0; }
+    p.legend { font-size: 8.5pt; margin-top: 1.5mm; }
+    p.legend b { width: 13pt; height: 13pt; line-height: 13pt; font-size: 8pt; }
+    /* a step folded away on screen is printed in full */
+    section.topic.closed > .body { display: block; }
+    .head .fold { display: none; }
+    .head { cursor: auto; margin: 6mm 0 2.5mm; padding: 2mm 3mm; border-radius: 3pt;
+            break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+    .head h2 { font-size: 13pt; }
+    .head .no { width: 18pt; height: 18pt; line-height: 18pt; font-size: 9.5pt; }
+    h3 { font-size: 11pt; margin: 3mm 0 1mm; break-after: avoid; }
+    p { margin: 1.6mm 0; orphans: 3; widows: 3; }
+    li { margin: 1.2mm 0; break-inside: avoid; page-break-inside: avoid; }
+    figure { margin: 3mm 0 4mm; break-inside: avoid; page-break-inside: avoid; }
+    figcaption { font-size: 8.5pt; margin-top: 1.5mm; }
+    table { font-size: 9pt; margin: 2mm 0 3mm; break-inside: avoid; page-break-inside: avoid; }
+    th, td { padding: 1.2mm 2mm; }
+    code { font-size: 9pt; }
+    footer.page { font-size: 8.5pt; padding: 4mm 0 0; }
+  }
+  @media (max-width: 760px) {
+    main { padding: 10px 16px 28px; }
+  }
+</style>
+<style>
+  /* Phone pictures: keep their own size so they stay sharp, and never wider than the column. */
+  main figure img { width: auto; max-width: 100%; margin-left: auto; margin-right: auto; }
+  main .note { border-left: 3px solid var(--accent, #2d5bd1); padding-left: 12px; }
+</style></head>
+<body>
+<header class="page"><h1>Tailscale - Joining with an auth key</h1><p>On an Android phone</p></header>
+<div class="bar">
+  <div class="bar-nums"><a href="#s1" data-title="Install Tailscale">1</a><a href="#s2" data-title="Get Started, then allow the VPN">2</a><a href="#s3" data-title="Open Settings, then Accounts">3</a><a href="#s4" data-title="Paste your auth key">4</a><a href="#s5" data-title="Check that it connected">5</a><a href="#s6" data-title="If something goes wrong">6</a></div>
+  <div class="bar-titlewrap"><div class="bar-title" id="bartitle"><span>Step 1 of 6</span> &nbsp;&middot;&nbsp; Install Tailscale</div></div>
+</div>
+<main>
+<h1>Tailscale - Joining with an auth key</h1>
+<p>Tailscale puts your phone on the office network from anywhere. You join with a key you are given, not with a
+Google or Microsoft account.</p>
+<p><strong>Before you start:</strong> have the key with you. It is a long line that starts with
+<code>tskey-auth-</code>. Copy it so you can paste it later.</p>
+
+<section class="topic" id="s1"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b1"><span class="no">1</span><h2>Install Tailscale</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b1">
+<ol>
+<li>Open the <strong>Play Store</strong>.</li>
+<li>Search for <strong>Tailscale</strong>.</li>
+<li>Check that it says <strong>Tailscale Inc.</strong> under the name.</li>
+<li>Tap <strong>Install</strong>.</li>
+</ol>
+<figure><img src="images/01_install.png" alt="Tailscale in the Play Store"><figcaption>Tailscale in the Play Store</figcaption></figure>
+<p>Wait for it to finish, then tap <strong>Open</strong>.</p>
+<figure><img src="images/02_open.png" alt="Installed, ready to open"><figcaption>Installed, ready to open</figcaption></figure>
+</div></section>
+<section class="topic" id="s2"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b2"><span class="no">2</span><h2>Get Started, then allow the VPN</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b2">
+<p>Tap <strong>Get Started</strong>.</p>
+<figure><img src="images/03_get_started.png" alt="The first screen"><figcaption>The first screen</figcaption></figure>
+<p>The phone asks to allow the connection. Tap <strong>OK</strong>.</p>
+<p>If you do not see this yet, tap <strong>Connect</strong> first.</p>
+<figure><img src="images/04_allow_vpn.png" alt="The connection request"><figcaption>The connection request</figcaption></figure>
+<p class="note">A web page may open asking you to sign in with Google, Microsoft or GitHub.
+<strong>Do not sign in.</strong> Close that page and go back to the app. You join with a key, not with an
+account.</p>
+</div></section>
+<section class="topic" id="s3"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b3"><span class="no">3</span><h2>Open Settings, then Accounts</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b3">
+<p>Tap the <strong>gear</strong> at the top right.</p>
+<p>Tap <strong>Accounts</strong>, the first row.</p>
+<figure><img src="images/05_settings.png" alt="Settings"><figcaption>Settings</figcaption></figure>
+<p>Tap <strong>Add another account</strong>.</p>
+<figure><img src="images/06_accounts.png" alt="The Accounts screen"><figcaption>The Accounts screen</figcaption></figure>
+</div></section>
+<section class="topic" id="s4"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b4"><span class="no">4</span><h2>Paste your auth key</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b4">
+<ol>
+<li>Tap the <strong>box</strong>.</li>
+<li>Tap <strong>Paste</strong>, or type the key yourself.</li>
+<li>Tap <strong>Add account</strong>.</li>
+</ol>
+<p>The key starts with <code>tskey-auth-</code>.</p>
+<figure><img src="images/07_auth_key.png" alt="The auth key box"><figcaption>The auth key box</figcaption></figure>
+<p class="note">Keep the key to yourself. It lets any phone join the network, so do not forward it
+and do not post it in a group chat.</p>
+</div></section>
+<section class="topic" id="s5"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b5"><span class="no">5</span><h2>Check that it connected</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b5">
+<p>Go back until you see the first screen.</p>
+<p>The switch at the top is <strong>blue</strong>, and under it the word reads <strong>Connected</strong>.</p>
+<figure><img src="images/08_connected.png" alt="Connected"><figcaption>Connected</figcaption></figure>
+<p>If the switch is grey, tap it once.</p>
+<p>Leave <strong>EXIT NODE</strong> on <strong>None</strong>.</p>
+<p>Leave Tailscale switched on. It connects again by itself when the phone wakes up or changes network.</p>
+</div></section>
+<section class="topic" id="s6"><div class="head" role="button" tabindex="0" aria-expanded="true" aria-controls="b6"><span class="no">6</span><h2>If something goes wrong</h2><span class="fold" aria-hidden="true"></span></div>
+<div class="body" id="b6">
+<table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>The key is not accepted</td><td>A key can run out. Ask for a new one.</td></tr>
+<tr><td>It says Connected, but nothing opens</td><td>Set <strong>EXIT NODE</strong> back to <strong>None</strong>.
+Then switch Tailscale off and on again.</td></tr>
+<tr><td>The phone has no internet</td><td>An exit node is switched on. Set it to <strong>None</strong>.</td></tr>
+<tr><td>It keeps switching itself off</td><td>In the phone's battery settings, allow Tailscale to run in the
+background.</td></tr>
+</tbody></table>
+</div></section>
+</main>
+<script>
+  (function () {
+    var nums = Array.prototype.slice.call(document.querySelectorAll('.bar-nums a'));
+    var title = document.getElementById('bartitle');
+    var total = nums.length;
+    var titles = {};
+    nums.forEach(function (a) { titles[a.getAttribute('href').slice(1)] = a.getAttribute('data-title'); });
+
+    function show(id) {
+      nums.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + id); });
+      if (title && titles[id]) {
+        title.innerHTML = '<span>Step ' + id.slice(1) + ' of ' + total + '</span> &nbsp;&middot;&nbsp; ' + titles[id];
+      }
+    }
+
+    var topics = nums.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+    if ('IntersectionObserver' in window && topics.length) {
+      var ratio = {};
+      var watcher = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { ratio[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
+        var best = null, top = 0;
+        topics.forEach(function (t) { if ((ratio[t.id] || 0) > top) { top = ratio[t.id]; best = t.id; } });
+        if (best) { show(best); }
+      }, { rootMargin: '-88px 0px -50% 0px', threshold: [0, .15, .5, 1] });
+      topics.forEach(function (t) { watcher.observe(t); });
+      show(topics[0].id);
+    }
+
+    // The bar stays away at the top of the page and slides in at the first step.
+    var bar = document.querySelector('.bar');
+    function barToggle() {
+      if (!bar) { return; }
+      var y = window.pageYOffset || document.documentElement.scrollTop;
+      bar.classList.toggle('show', y >= (topics.length ? topics[0].offsetTop - 8 : 160));
+    }
+    window.addEventListener('scroll', barToggle, { passive: true });
+    window.addEventListener('resize', barToggle);
+    barToggle();
+
+    // A picture opens at the size it was captured, but only where that shows more than the page does.
+    var zoom = document.createElement('div');
+    zoom.id = 'zoom';
+    document.body.appendChild(zoom);
+
+    function closeZoom() { zoom.classList.remove('show'); zoom.innerHTML = ''; }
+
+    var shots = Array.prototype.slice.call(document.querySelectorAll('main figure img'));
+
+    function armZoom() {
+      shots.forEach(function (img) {
+        var gain = img.naturalWidth > img.clientWidth * 1.15 + 8;
+        img.classList.toggle('can-zoom', gain);
+        if (gain) { img.title = 'Press to see this picture larger'; } else { img.removeAttribute('title'); }
+      });
+    }
+
+    shots.forEach(function (img) {
+      img.addEventListener('click', function () {
+        if (!img.classList.contains('can-zoom')) { return; }
+        // The outlines sit on the box in percentages, so the whole box is opened and they grow with it.
+        var box = img.parentNode && img.parentNode.className === 'shotbox' ? img.parentNode : img;
+        var copy = box.cloneNode(true);
+        copy.removeAttribute('title');
+        if (copy.tagName === 'IMG') { copy.removeAttribute('class'); }
+        copy.style.width = Math.min(img.naturalWidth, 1700) + 'px';
+        copy.style.maxWidth = 'none';
+        zoom.innerHTML = '<p class="hint">Press anywhere to close</p>';
+        zoom.appendChild(copy);
+        zoom.classList.add('show');
+      });
+    });
+
+    armZoom();
+    window.addEventListener('load', armZoom);
+    window.addEventListener('resize', armZoom);
+    zoom.addEventListener('click', closeZoom);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeZoom(); } });
+
+    // Every step is open when the guide is opened; pressing a band folds that one away.
+    // The bar at the top and printing open a folded step again.
+    var sections = Array.prototype.slice.call(document.querySelectorAll('section.topic'));
+
+    function setOpen(section, open) {
+      section.classList.toggle('closed', !open);
+      var head = section.querySelector('.head');
+      if (head) { head.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    }
+
+    function openFor(hash) {
+      if (!hash || hash.length < 2) { return; }
+      var section = document.getElementById(hash.slice(1));
+      if (section && section.classList.contains('topic')) {
+        setOpen(section, true);
+        armZoom();
+      }
+    }
+
+    sections.forEach(function (section) {
+      var head = section.querySelector('.head');
+      if (!head) { return; }
+      head.addEventListener('click', function () {
+        setOpen(section, section.classList.contains('closed'));
+        armZoom();
+      });
+      head.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); head.click(); }
+      });
+    });
+
+    Array.prototype.slice.call(document.querySelectorAll('.bar-nums a')).forEach(function (a) {
+      a.addEventListener('click', function () { openFor(a.getAttribute('href')); });
+    });
+    window.addEventListener('hashchange', function () { openFor(window.location.hash); });
+
+    // A line of the list and its outline on the picture light up together.
+    Array.prototype.slice.call(document.querySelectorAll('figure')).forEach(function (figure) {
+      var marks = figure.querySelectorAll('.mark');
+      var rows = figure.querySelectorAll('p.legend span');
+      function pair(i, on) {
+        if (marks[i]) { marks[i].classList.toggle('lit', on); }
+        if (rows[i]) { rows[i].style.color = on ? '#047857' : ''; }
+      }
+      Array.prototype.slice.call(rows).forEach(function (row, i) {
+        row.addEventListener('mouseenter', function () { pair(i, true); });
+        row.addEventListener('mouseleave', function () { pair(i, false); });
+      });
+      Array.prototype.slice.call(marks).forEach(function (mark, i) {
+        mark.addEventListener('mouseenter', function () { pair(i, true); });
+        mark.addEventListener('mouseleave', function () { pair(i, false); });
+      });
+    });
+
+    openFor(window.location.hash);
+  })();
+</script>
+</body></html>
